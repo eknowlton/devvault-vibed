@@ -31,7 +31,15 @@ assert.ok(
   nextConfigContent.includes('unoptimized: true'),
   'next.config.ts must set images.unoptimized: true for static export'
 );
-console.log('✔ landing/next.config.ts is configured for static export');
+assert.ok(
+  nextConfigContent.includes('@tailwindcss/turbopack'),
+  'next.config.ts must configure @tailwindcss/turbopack loader in turbopack.rules for styling'
+);
+assert.ok(
+  nextConfigContent.includes('turbopack') && nextConfigContent.includes('root:'),
+  'next.config.ts must configure turbopack.root to silence multiple lockfiles workspace warning'
+);
+console.log('✔ landing/next.config.ts is configured for static export and turbopack styling');
 
 // 3. Check wrangler.toml
 const wranglerPath = path.join(rootDir, 'landing', 'wrangler.toml');
