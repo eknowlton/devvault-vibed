@@ -215,9 +215,14 @@ export function injectGlobalWebStyles(): void {
       -webkit-app-region: drag;
     }
 
-    /* macOS traffic light inset spacing when running in Electron with hiddenInset */
-    html[data-electron="true"][data-electron-platform="darwin"] [data-drag-region="true"] {
-      padding-left: 80px;
+    /* Resize handle styling */
+    [data-resize-handle="true"] {
+      cursor: se-resize !important;
+      -webkit-app-region: no-drag !important;
+    }
+
+    [data-resize-handle="true"]:hover div {
+      background-color: #58a6ff !important;
     }
   `;
 

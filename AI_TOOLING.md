@@ -110,13 +110,14 @@ npm run test:all
    - In packaged builds (AppImage, deb, Windows installer, `linux-unpacked`), the app code resides inside `resources/app.asar`, which is **read-only**.
    - **NEVER** write runtime data, configuration files, or database snapshots to `__dirname` or project root when running packaged.
    - **ALWAYS** use `app.getPath('userData')` (e.g., `~/.config/DevVault` on Linux, `%APPDATA%\DevVault` on Windows) via the `getStoragePaths()` helper.
-2. **Window Decorations & Dark Mode**:
+2. **Frameless Window & In-App Manipulation Controls**:
+   - Default OS window decorations are removed via `frame: false`.
    - Native dark mode is enforced via `nativeTheme.themeSource = 'dark'`.
-   - Windows uses `titleBarStyle: 'hidden'` with `titleBarOverlay: { color: '#0d1117', symbolColor: '#c9d1d9', height: 34 }`.
-   - macOS uses `titleBarStyle: 'hiddenInset'` with traffic lights inset at `(14, 14)`.
    - Application menu is permanently removed via `Menu.setApplicationMenu(null)` and `mainWindow.removeMenu()`.
+   - In-app minimal window controls are provided in [`src/components/WindowHeader.tsx`](file:///home/ethan/projects/cli-programmer-notebook/src/components/WindowHeader.tsx): Close, Minimize, Maximize/Restore, and a dedicated Move handle.
+   - In-app resize manipulation handle is provided in [`src/components/ResizeHandle.tsx`](file:///home/ethan/projects/cli-programmer-notebook/src/components/ResizeHandle.tsx) via `window:setBounds` and `window:getBounds` IPC.
 3. **Window Dragging & Pointer Cursor**:
-   - The top header has `-webkit-app-region: drag` for window movement.
+   - The top header and move handle have `-webkit-app-region: drag` for window movement.
    - **ALL** buttons, touchables, inputs, chips, and child elements MUST have `-webkit-app-region: no-drag !important;` and `cursor: pointer !important;`.
    - Global pointer styles are injected via [`src/theme/injectGlobalWebStyles.ts`](file:///home/ethan/projects/cli-programmer-notebook/src/theme/injectGlobalWebStyles.ts) and [`electron/preload.mjs`](file:///home/ethan/projects/cli-programmer-notebook/electron/preload.mjs).
 4. **Embedded API Server in Electron**:

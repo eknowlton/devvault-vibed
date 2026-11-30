@@ -35,6 +35,8 @@ import { TerminalEmulatorModal } from './src/components/TerminalEmulatorModal';
 import { ExternalVaultImportModal } from './src/components/ExternalVaultImportModal';
 import { CodeSnippetCardModal } from './src/components/CodeSnippetCardModal';
 import { EnvironmentModal } from './src/components/EnvironmentModal';
+import { WindowHeader } from './src/components/WindowHeader';
+import { ResizeHandle } from './src/components/ResizeHandle';
 import { type AppEnvironment } from './src/types/environment';
 import {
   addOrUpdateEnvironment,
@@ -91,6 +93,15 @@ export default function App() {
   const [environments, setEnvironments] = useState<AppEnvironment[]>([]);
   const [activeEnvironmentId, setActiveEnvironmentIdState] = useState<string>('');
   const [isEnvironmentModalOpen, setIsEnvironmentModalOpen] = useState(false);
+
+  // Electron Desktop Detection
+  const [isElectron, setIsElectron] = useState(() => {
+    return (
+      Platform.OS === 'web' &&
+      typeof window !== 'undefined' &&
+      Boolean(window.electronAPI?.isElectron)
+    );
+  });
 
   // Load initial data
   const loadData = async () => {
@@ -293,6 +304,14 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
+
+      {/* In-app Minimal Frameless Window Controls & Move Handle for Electron */}
+      {isElectron && (
+        <WindowHeader
+          activeEnvironmentName={activeEnvironment?.name}
+          activeEnvironmentColor={activeEnvironment?.color}
+        />
+      )}
 
       <View style={styles.container}>
         {/* Desktop Sidebar */}
@@ -500,6 +519,9 @@ export default function App() {
         onDeleteEnvironment={handleDeleteEnvironment}
         onResetDefaults={handleResetEnvironments}
       />
+
+      {/* In-app Corner Resize Handle for Electron */}
+      {isElectron && <ResizeHandle />}
     </SafeAreaView>
   );
 }

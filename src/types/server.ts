@@ -23,6 +23,16 @@ export interface ServerStatusResponse {
 export interface ElectronAPI {
   isElectron: boolean;
   getPlatform: () => Promise<'win32' | 'linux' | 'darwin'>;
+
+  // Window State & Bounds Controls
+  minimizeWindow: () => Promise<void>;
+  maximizeWindow: () => Promise<void>;
+  closeWindow: () => Promise<void>;
+  isWindowMaximized: () => Promise<boolean>;
+  getWindowBounds?: () => Promise<{ x: number; y: number; width: number; height: number } | null>;
+  setWindowBounds?: (bounds: { x?: number; y?: number; width?: number; height?: number }) => Promise<{ x: number; y: number; width: number; height: number } | null>;
+  onWindowMaximizedChange?: (callback: (isMaximized: boolean) => void) => () => void;
+
   startServer: (config: ServerConfig) => Promise<{ success: boolean; port?: number; url?: string; error?: string }>;
   stopServer: () => Promise<{ success: boolean; error?: string }>;
   getServerStatus: () => Promise<(ServerStatusResponse & { running: boolean; port: number; url: string }) | { running: false; port: null }>;

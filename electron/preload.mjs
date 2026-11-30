@@ -40,6 +40,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   maximizeWindow: () => ipcRenderer.invoke('window:maximize'),
   closeWindow: () => ipcRenderer.invoke('window:close'),
   isWindowMaximized: () => ipcRenderer.invoke('window:isMaximized'),
+  getWindowBounds: () => ipcRenderer.invoke('window:getBounds'),
+  setWindowBounds: (bounds) => ipcRenderer.invoke('window:setBounds', bounds),
+  onWindowMaximizedChange: (callback) => {
+    const subscription = (_event, isMaximized) => callback(isMaximized);
+    ipcRenderer.on('window:maximized-change', subscription);
+    return () => ipcRenderer.removeListener('window:maximized-change', subscription);
+  },
 
   // In-App API Server Management
   startServer: (config) => ipcRenderer.invoke('server:start', config),

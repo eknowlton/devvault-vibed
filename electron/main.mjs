@@ -115,28 +115,10 @@ async function createWindow() {
       webSecurity: false,
     },
     show: false,
-    frame: true,
+    frame: false, // Default window decorations removed completely
     hasShadow: true,
-    titleBarOverlay: {
-      color: '#1e1e2e',
-      symbolColor: '#000000',
-      height: 36
-    }
+    resizable: true,
   };
-
-  if (isMac) {
-    // Hide native titlebar on macOS and seamlessly inset dark traffic lights
-    windowOptions.titleBarStyle = 'hiddenInset';
-    windowOptions.trafficLightPosition = { x: 14, y: 14 };
-  } else if (isWindows) {
-    // Hide bulky titlebar on Windows and render dark controls overlay
-    windowOptions.titleBarStyle = 'hidden';
-    windowOptions.titleBarOverlay = {
-      color: '#0d1117',
-      symbolColor: '#c9d1d9',
-      height: 34,
-    };
-  }
 
   mainWindow = new BrowserWindow(windowOptions);
 
@@ -168,6 +150,18 @@ async function createWindow() {
     console.warn(`[Electron] dist/index.html not found, fallback to dev server at http://localhost:8081`);
     await mainWindow.loadURL('http://localhost:8081');
   }
+
+  mainWindow.on('maximize', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('window:maximized-change', true);
+    }
+  });
+
+  mainWindow.on('unmaximize', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('window:maximized-change', false);
+    }
+  });
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -297,6 +291,25 @@ ipcMain.handle('window:close', () => {
 
 ipcMain.handle('window:isMaximized', () => {
   return mainWindow && !mainWindow.isDestroyed() ? mainWindow.isMaximized() : false;
+});
+
+ipcMain.handle('window:getBounds', () => {
+  return mainWindow && !mainWindow.isDestroyed() ? mainWindow.getBounds() : null;
+});
+
+ipcMain.handle('window:setBounds', (_event, bounds) => {
+  if (mainWindow && !mainWindow.isDestroyed() && bounds) {
+    const current = mainWindow.getBounds();
+    const newBounds = {
+      x: typeof bounds.x === 'number' ? Math.round(bounds.x) : current.x,
+      y: typeof bounds.y === 'number' ? Math.round(bounds.y) : current.y,
+      width: typeof bounds.width === 'number' ? Math.max(920, Math.round(bounds.width)) : current.width,
+      height: typeof bounds.height === 'number' ? Math.max(600, Math.round(bounds.height)) : current.height,
+    };
+    mainWindow.setBounds(newBounds);
+    return mainWindow.getBounds();
+  }
+  return null;
 });
 
 // Application Lifecycle
