@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-type ResizeDirection = 'right' | 'bottom' | 'bottom-right' | 'left' | 'bottom-left';
-
 interface ResizeHandleProps {
   minWidth?: number;
   minHeight?: number;
@@ -13,13 +11,12 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({
   minHeight = 480,
 }) => {
   const isDraggingRef = useRef(false);
-  const directionRef = useRef<ResizeDirection>('bottom-right');
   const startPosRef = useRef({ x: 0, y: 0 });
   const startBoundsRef = useRef({ x: 0, y: 0, width: 1280, height: 840 });
   const rafIdRef = useRef<number | null>(null);
 
   const startResize = useCallback(
-    async (direction: ResizeDirection, e: any) => {
+    async (e: any) => {
       if (Platform.OS !== 'web' || typeof window === 'undefined') {
         return;
       }
@@ -44,7 +41,6 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({
       } catch {}
 
       isDraggingRef.current = true;
-      directionRef.current = direction;
       startPosRef.current = {
         x: e.screenX ?? e.clientX ?? 0,
         y: e.screenY ?? e.clientY ?? 0,
@@ -60,28 +56,9 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({
         const deltaX = currentX - startPosRef.current.x;
         const deltaY = currentY - startPosRef.current.y;
 
-        const dir = directionRef.current;
         const initial = startBoundsRef.current;
-
-        let targetWidth = initial.width;
-        let targetHeight = initial.height;
-        let targetX = initial.x;
-        let targetY = initial.y;
-
-        if (dir === 'right' || dir === 'bottom-right') {
-          targetWidth = Math.max(minWidth, Math.round(initial.width + deltaX));
-        }
-
-        if (dir === 'bottom' || dir === 'bottom-right' || dir === 'bottom-left') {
-          targetHeight = Math.max(minHeight, Math.round(initial.height + deltaY));
-        }
-
-        if (dir === 'left' || dir === 'bottom-left') {
-          const proposedWidth = Math.max(minWidth, Math.round(initial.width - deltaX));
-          const effectiveDelta = initial.width - proposedWidth;
-          targetWidth = proposedWidth;
-          targetX = Math.round(initial.x + effectiveDelta);
-        }
+        const targetWidth = Math.max(minWidth, Math.round(initial.width + deltaX));
+        const targetHeight = Math.max(minHeight, Math.round(initial.height + deltaY));
 
         if (rafIdRef.current) {
           cancelAnimationFrame(rafIdRef.current);
@@ -90,8 +67,8 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({
         rafIdRef.current = requestAnimationFrame(() => {
           if (window.electronAPI?.setWindowBounds) {
             window.electronAPI.setWindowBounds({
-              x: targetX,
-              y: targetY,
+              x: initial.x,
+              y: initial.y,
               width: targetWidth,
               height: targetHeight,
             });
@@ -132,142 +109,49 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({
   }
 
   return (
-    <>
-      {/* Right Edge Resize Handle */}
-      <View
-        style={styles.edgeRight}
-        // @ts-ignore
-        onMouseDown={(e: any) => startResize('right', e)}
-        // @ts-ignore
-        dataSet={{ resizeHandle: 'true', clickable: 'true' }}
-      />
-
-      {/* Bottom Edge Resize Handle */}
-      <View
-        style={styles.edgeBottom}
-        // @ts-ignore
-        onMouseDown={(e: any) => startResize('bottom', e)}
-        // @ts-ignore
-        dataSet={{ resizeHandle: 'true', clickable: 'true' }}
-      />
-
-      {/* Left Edge Resize Handle */}
-      <View
-        style={styles.edgeLeft}
-        // @ts-ignore
-        onMouseDown={(e: any) => startResize('left', e)}
-        // @ts-ignore
-        dataSet={{ resizeHandle: 'true', clickable: 'true' }}
-      />
-
-      {/* Bottom-Left Corner Resize Handle */}
-      <View
-        style={styles.cornerBottomLeft}
-        // @ts-ignore
-        onMouseDown={(e: any) => startResize('bottom-left', e)}
-        // @ts-ignore
-        dataSet={{ resizeHandle: 'true', clickable: 'true' }}
-      />
-
-      {/* Bottom-Right Prominent Corner Resize Grip */}
-      <View
-        style={styles.cornerBottomRight}
-        // @ts-ignore
-        onMouseDown={(e: any) => startResize('bottom-right', e)}
-        // @ts-ignore
-        dataSet={{ resizeHandle: 'true', clickable: 'true' }}
-        accessibilityLabel="Drag to Resize Window"
-        accessibilityRole="button"
-      >
-        <View style={[styles.gripLine, styles.line1]} />
-        <View style={[styles.gripLine, styles.line2]} />
-        <View style={[styles.gripLine, styles.line3]} />
-      </View>
-    </>
+    <View
+      style={styles.cornerBottomRight}
+      // @ts-ignore
+      onMouseDown={startResize}
+      // @ts-ignore
+      dataSet={{ resizeHandle: 'true', clickable: 'true' }}
+      accessibilityLabel="Drag to Resize Window"
+      accessibilityRole="button"
+    >
+      <View style={[styles.gripLine, styles.line1]} />
+      <View style={[styles.gripLine, styles.line2]} />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  edgeRight: {
-    position: 'absolute',
-    top: 36,
-    right: 0,
-    bottom: 24,
-    width: 6,
-    zIndex: 9998,
-    // @ts-ignore
-    cursor: 'ew-resize !important',
-  },
-  edgeBottom: {
-    position: 'absolute',
-    bottom: 0,
-    left: 24,
-    right: 24,
-    height: 6,
-    zIndex: 9998,
-    // @ts-ignore
-    cursor: 'ns-resize !important',
-  },
-  edgeLeft: {
-    position: 'absolute',
-    top: 36,
-    left: 0,
-    bottom: 24,
-    width: 6,
-    zIndex: 9998,
-    // @ts-ignore
-    cursor: 'ew-resize !important',
-  },
-  cornerBottomLeft: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    width: 24,
-    height: 24,
-    zIndex: 9999,
-    // @ts-ignore
-    cursor: 'nesw-resize !important',
-  },
   cornerBottomRight: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: 24,
-    height: 24,
+    width: 14,
+    height: 14,
     zIndex: 9999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(88, 166, 255, 0.08)',
-    borderTopLeftRadius: 6,
-    borderLeftWidth: 1,
-    borderTopWidth: 1,
-    borderColor: 'rgba(88, 166, 255, 0.25)',
     // @ts-ignore
     cursor: 'se-resize !important',
     userSelect: 'none',
   },
   gripLine: {
     position: 'absolute',
-    backgroundColor: '#58a6ff',
+    backgroundColor: 'rgba(139, 148, 158, 0.35)',
     borderRadius: 1,
     transform: [{ rotate: '-45deg' }],
   },
   line1: {
-    bottom: 4,
-    right: 4,
+    bottom: 3,
+    right: 2,
     width: 5,
-    height: 2,
+    height: 1,
   },
   line2: {
-    bottom: 8,
-    right: 8,
+    bottom: 6,
+    right: 3,
     width: 9,
-    height: 2,
-  },
-  line3: {
-    bottom: 12,
-    right: 12,
-    width: 13,
-    height: 2,
+    height: 1,
   },
 });
