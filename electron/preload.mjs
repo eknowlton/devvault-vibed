@@ -1,3 +1,5 @@
+import { contextBridge, ipcRenderer } from 'electron';
+
 // Set data attributes on html element and inject initial pointer cursor styles for Electron
 if (typeof document !== 'undefined') {
   const setPlatformAttrsAndStyles = () => {
