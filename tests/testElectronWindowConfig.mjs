@@ -91,7 +91,6 @@ const headerContent = fs.readFileSync(headerPath, 'utf8');
 assert.ok(headerContent.includes('minimizeWindow'), 'WindowHeader must have minimize handler');
 assert.ok(headerContent.includes('maximizeWindow'), 'WindowHeader must have maximize/restore handler');
 assert.ok(headerContent.includes('closeWindow'), 'WindowHeader must have close handler');
-assert.ok(headerContent.includes('moveHandle') || headerContent.includes('Drag to Move'), 'WindowHeader must include a move handle');
 assert.ok(headerContent.includes('dragRegion'), 'WindowHeader must specify dragRegion for window movement');
 
 console.log('✔ Test 3 Passed: WindowHeader provides in-app Close, Minimize, Maximize, and Move handles.');

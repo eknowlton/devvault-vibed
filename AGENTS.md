@@ -20,7 +20,7 @@ export PATH="/home/ethan/.nvm/versions/node/v26.10.0/bin:$PATH"
 
 ### Essential Commands
 ```bash
-npm run test:all            # MANDATORY verification: runs typecheck and all 11 test suites
+npm run test:all            # MANDATORY verification: runs typecheck and all 13 test suites
 npm run typecheck           # tsc --noEmit
 npm test                    # node tests/runAllTests.mjs
 HOME=/tmp npm run build:web # web bundle export (HOME=/tmp avoids sandbox permission errors)

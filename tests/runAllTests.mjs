@@ -26,6 +26,7 @@ const testSuites = [
   { name: 'App-Wide Environments & Variables', file: 'tests/testEnvironmentVariables.mjs' },
   { name: 'Electron Window & Menu Bar Config', file: 'tests/testElectronWindowConfig.mjs' },
   { name: 'Next.js Landing & Cloudflare Pages', file: 'tests/testLandingConfig.mjs' },
+  { name: 'Multiplatform Release & Packaging', file: 'tests/testReleaseWorkflowConfig.mjs' },
 ];
 
 async function runSuite(suite) {

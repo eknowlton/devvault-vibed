@@ -60,7 +60,6 @@
       "server/**/*",
       "assets/**/*",
       "devvault-data.json",
-      "server-config.json",
       "package.json"
     ],
     "extraMetadata": {

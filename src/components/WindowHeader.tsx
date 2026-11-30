@@ -106,16 +106,6 @@ export const WindowHeader: React.FC<WindowHeaderProps> = ({
         )}
       </View>
 
-      {/* Center: Move / Drag Handle */}
-      <View
-        style={styles.moveHandle}
-        // @ts-ignore
-        dataSet={{ dragRegion: 'true', windowDrag: 'true' }}
-      >
-        <Ionicons name="grid-outline" size={12} color={colors.textMuted} style={styles.moveIcon} />
-        <Text style={styles.moveText}>Drag to Move</Text>
-      </View>
-
       {/* Right: In-App Minimal Window Control Buttons */}
       <View style={styles.controlsSection}>
         {/* Minimize Button */}
@@ -239,27 +229,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     fontFamily: Platform.OS === 'web' ? 'monospace' : undefined,
-  },
-  moveHandle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 3,
-    borderRadius: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
-    // @ts-ignore
-    cursor: 'move',
-  },
-  moveIcon: {
-    marginRight: 5,
-  },
-  moveText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontFamily: Platform.OS === 'web' ? 'monospace' : undefined,
-    letterSpacing: 0.5,
   },
   controlsSection: {
     flexDirection: 'row',
