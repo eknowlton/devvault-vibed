@@ -16,19 +16,19 @@ export const WindowHeader: React.FC<WindowHeaderProps> = ({
 }) => {
   const [isMaximized, setIsMaximized] = useState(false);
   const [isHoverClose, setIsHoverClose] = useState(false);
+  const [isHoverMax, setIsHoverMax] = useState(false);
+  const [isHoverMin, setIsHoverMin] = useState(false);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.electronAPI) {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') {
       return;
     }
 
-    // Check initial maximized state
-    if (window.electronAPI.isWindowMaximized) {
+    if (window.electronAPI?.isWindowMaximized) {
       window.electronAPI.isWindowMaximized().then(setIsMaximized).catch(() => {});
     }
 
-    // Subscribe to maximize/unmaximize state changes
-    if (window.electronAPI.onWindowMaximizedChange) {
+    if (window.electronAPI?.onWindowMaximizedChange) {
       const unsubscribe = window.electronAPI.onWindowMaximizedChange((maximized) => {
         setIsMaximized(maximized);
       });
@@ -37,28 +37,37 @@ export const WindowHeader: React.FC<WindowHeaderProps> = ({
   }, []);
 
   const handleMinimize = () => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.electronAPI?.minimizeWindow) {
-      window.electronAPI.minimizeWindow();
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if (window.electronAPI?.minimizeWindow) {
+        window.electronAPI.minimizeWindow();
+      }
     }
   };
 
   const handleMaximize = () => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.electronAPI?.maximizeWindow) {
-      window.electronAPI.maximizeWindow();
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if (window.electronAPI?.maximizeWindow) {
+        window.electronAPI.maximizeWindow();
+      }
     }
   };
 
   const handleClose = () => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.electronAPI?.closeWindow) {
-      window.electronAPI.closeWindow();
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if (window.electronAPI?.closeWindow) {
+        window.electronAPI.closeWindow();
+      } else {
+        window.close();
+      }
     }
   };
 
   return (
     <View
       style={styles.container}
-      // @ts-ignore - React Native Web dataSet for Electron frameless window dragging
+      // @ts-ignore - Electron window dragging & double click to toggle maximize
       dataSet={{ dragRegion: 'true', windowDrag: 'true' }}
+      onDoubleClick={handleMaximize}
     >
       {/* Left: App Branding & Title */}
       <View style={styles.leftSection}>
@@ -97,7 +106,7 @@ export const WindowHeader: React.FC<WindowHeaderProps> = ({
         )}
       </View>
 
-      {/* Center: Dedicated Move / Drag Handle */}
+      {/* Center: Move / Drag Handle */}
       <View
         style={styles.moveHandle}
         // @ts-ignore
@@ -107,41 +116,53 @@ export const WindowHeader: React.FC<WindowHeaderProps> = ({
         <Text style={styles.moveText}>Drag to Move</Text>
       </View>
 
-      {/* Right: Minimal Window Manipulation Buttons */}
+      {/* Right: In-App Minimal Window Control Buttons */}
       <View style={styles.controlsSection}>
         {/* Minimize Button */}
         <TouchableOpacity
-          style={styles.controlBtn}
+          style={[styles.controlBtn, isHoverMin && styles.controlBtnHover]}
           onPress={handleMinimize}
           activeOpacity={0.6}
           accessibilityLabel="Minimize Window"
           accessibilityRole="button"
+          // @ts-ignore Web mouse events
+          onMouseEnter={() => setIsHoverMin(true)}
+          // @ts-ignore Web mouse events
+          onMouseLeave={() => setIsHoverMin(false)}
           // @ts-ignore
-          dataSet={{ clickable: 'true' }}
+          dataSet={{ clickable: 'true', control: 'minimize' }}
         >
-          <Ionicons name="remove-outline" size={15} color={colors.textSecondary} />
+          <Ionicons name="remove-outline" size={16} color={isHoverMin ? '#ffffff' : colors.textSecondary} />
         </TouchableOpacity>
 
         {/* Maximize / Restore Button */}
         <TouchableOpacity
-          style={styles.controlBtn}
+          style={[styles.controlBtn, isHoverMax && styles.controlBtnHover]}
           onPress={handleMaximize}
           activeOpacity={0.6}
           accessibilityLabel={isMaximized ? 'Restore Window' : 'Maximize Window'}
           accessibilityRole="button"
+          // @ts-ignore Web mouse events
+          onMouseEnter={() => setIsHoverMax(true)}
+          // @ts-ignore Web mouse events
+          onMouseLeave={() => setIsHoverMax(false)}
           // @ts-ignore
-          dataSet={{ clickable: 'true' }}
+          dataSet={{ clickable: 'true', control: 'maximize' }}
         >
           <Ionicons
             name={isMaximized ? 'copy-outline' : 'square-outline'}
             size={13}
-            color={colors.textSecondary}
+            color={isHoverMax ? '#ffffff' : colors.textSecondary}
           />
         </TouchableOpacity>
 
-        {/* Close Button */}
+        {/* Close Button - Prominently highlighted */}
         <TouchableOpacity
-          style={[styles.controlBtn, isHoverClose && styles.controlBtnCloseHover]}
+          style={[
+            styles.controlBtn,
+            styles.closeBtn,
+            isHoverClose && styles.closeBtnHover,
+          ]}
           onPress={handleClose}
           activeOpacity={0.6}
           accessibilityLabel="Close Window"
@@ -151,12 +172,12 @@ export const WindowHeader: React.FC<WindowHeaderProps> = ({
           // @ts-ignore Web mouse events
           onMouseLeave={() => setIsHoverClose(false)}
           // @ts-ignore
-          dataSet={{ clickable: 'true' }}
+          dataSet={{ clickable: 'true', control: 'close' }}
         >
           <Ionicons
-            name="close-outline"
-            size={16}
-            color={isHoverClose ? '#ffffff' : colors.textSecondary}
+            name="close"
+            size={17}
+            color={isHoverClose ? '#ffffff' : '#f87171'}
           />
         </TouchableOpacity>
       </View>
@@ -173,7 +194,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     zIndex: 1000,
     // @ts-ignore Web-specific style
     userSelect: 'none',
@@ -247,7 +268,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   controlBtn: {
-    width: 30,
+    width: 32,
     height: 26,
     alignItems: 'center',
     justifyContent: 'center',
@@ -256,7 +277,16 @@ const styles = StyleSheet.create({
     // @ts-ignore
     cursor: 'pointer',
   },
-  controlBtnCloseHover: {
+  controlBtnHover: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  closeBtn: {
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.25)',
+  },
+  closeBtnHover: {
     backgroundColor: '#ef4444',
+    borderColor: '#ef4444',
   },
 });

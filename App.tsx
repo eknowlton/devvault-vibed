@@ -94,12 +94,13 @@ export default function App() {
   const [activeEnvironmentId, setActiveEnvironmentIdState] = useState<string>('');
   const [isEnvironmentModalOpen, setIsEnvironmentModalOpen] = useState(false);
 
-  // Electron Desktop Detection
+  // Electron Desktop Detection - robust multi-signal detection
   const [isElectron, setIsElectron] = useState(() => {
-    return (
-      Platform.OS === 'web' &&
-      typeof window !== 'undefined' &&
-      Boolean(window.electronAPI?.isElectron)
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+    return Boolean(
+      window.electronAPI?.isElectron ||
+      (typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes('electron')) ||
+      (typeof document !== 'undefined' && document.documentElement.getAttribute('data-electron') === 'true')
     );
   });
 
@@ -120,6 +121,15 @@ export default function App() {
   useEffect(() => {
     injectGlobalWebStyles();
     loadData();
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const detected = Boolean(
+        window.electronAPI?.isElectron ||
+        (typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes('electron')) ||
+        (typeof document !== 'undefined' && document.documentElement.getAttribute('data-electron') === 'true')
+      );
+      setIsElectron(detected);
+    }
   }, []);
 
   // Monitor server health & Electron state

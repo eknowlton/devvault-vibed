@@ -67,6 +67,10 @@ assert.ok(fs.existsSync(preloadPath), 'electron/preload.mjs should exist');
 const preloadContent = fs.readFileSync(preloadPath, 'utf8');
 
 assert.ok(
+  preloadContent.includes("from 'electron'") && preloadContent.includes('contextBridge'),
+  'preload.mjs must import contextBridge and ipcRenderer from electron'
+);
+assert.ok(
   preloadContent.includes('data-electron') && preloadContent.includes('data-electron-platform'),
   'preload.mjs must inject data-electron and data-electron-platform attributes'
 );

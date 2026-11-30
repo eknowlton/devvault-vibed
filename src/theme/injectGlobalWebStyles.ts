@@ -217,11 +217,26 @@ export function injectGlobalWebStyles(): void {
 
     /* Resize handle styling */
     [data-resize-handle="true"] {
-      cursor: se-resize !important;
+      -webkit-app-region: no-drag !important;
+    }
+    [data-resize-dir="e"], [data-resize-dir="w"] {
+      cursor: ew-resize !important;
+      -webkit-app-region: no-drag !important;
+    }
+    [data-resize-dir="s"] {
+      cursor: ns-resize !important;
+      -webkit-app-region: no-drag !important;
+    }
+    [data-resize-dir="se"] {
+      cursor: nwse-resize !important;
+      -webkit-app-region: no-drag !important;
+    }
+    [data-resize-dir="sw"] {
+      cursor: nesw-resize !important;
       -webkit-app-region: no-drag !important;
     }
 
-    [data-resize-handle="true"]:hover div {
+    [data-resize-dir="se"]:hover div {
       background-color: #58a6ff !important;
     }
   `;

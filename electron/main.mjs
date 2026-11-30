@@ -101,8 +101,8 @@ async function createWindow() {
   const windowOptions = {
     width: 1280,
     height: 840,
-    minWidth: 920,
-    minHeight: 600,
+    minWidth: 700,
+    minHeight: 480,
     backgroundColor: '#0d1117',
     title: 'DevVault: CLI & Code Notebook',
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
@@ -303,8 +303,8 @@ ipcMain.handle('window:setBounds', (_event, bounds) => {
     const newBounds = {
       x: typeof bounds.x === 'number' ? Math.round(bounds.x) : current.x,
       y: typeof bounds.y === 'number' ? Math.round(bounds.y) : current.y,
-      width: typeof bounds.width === 'number' ? Math.max(920, Math.round(bounds.width)) : current.width,
-      height: typeof bounds.height === 'number' ? Math.max(600, Math.round(bounds.height)) : current.height,
+      width: typeof bounds.width === 'number' ? Math.max(700, Math.round(bounds.width)) : current.width,
+      height: typeof bounds.height === 'number' ? Math.max(480, Math.round(bounds.height)) : current.height,
     };
     mainWindow.setBounds(newBounds);
     return mainWindow.getBounds();
