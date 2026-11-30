@@ -115,6 +115,13 @@ async function createWindow() {
       webSecurity: false,
     },
     show: false,
+    frame: true,
+    hasShadow: true,
+    titleBarOverlay: {
+      color: '#1e1e2e',
+      symbolColor: '#000000',
+      height: 36
+    }
   };
 
   if (isMac) {
