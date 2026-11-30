@@ -1,0 +1,967 @@
+"use client";
+
+import React, { useState } from "react";
+import Image from "next/image";
+import {
+  Terminal,
+  Zap,
+  Globe,
+  Server,
+  Layers,
+  Search,
+  Shield,
+  Download,
+  Copy,
+  Check,
+  ChevronRight,
+  Code2,
+  Cpu,
+  Monitor,
+  Share2,
+  ExternalLink,
+  Sliders,
+  Sparkles,
+  Command,
+  ArrowRight,
+  RefreshCw,
+  Eye,
+  CheckCircle2,
+} from "lucide-react";
+
+export default function LandingPage() {
+  const [activeTab, setActiveTab] = useState<"emulator" | "template" | "api">(
+    "emulator"
+  );
+  const [copiedText, setCopiedText] = useState<string | null>(null);
+
+  // Interactive template demo state
+  const [templatePort, setTemplatePort] = useState("8080");
+  const [templateHost, setTemplateHost] = useState("api.production.internal");
+  const [templateWorkers, setTemplateWorkers] = useState("4");
+
+  // Interactive environment demo state
+  const [activeEnv, setActiveEnv] = useState<"dev" | "staging" | "prod">("prod");
+
+  const envVariables = {
+    dev: {
+      CLUSTER: "k8s-dev-us-east",
+      NAMESPACE: "dev-sandboxes",
+      LOG_LEVEL: "debug",
+      REPLICAS: "1",
+    },
+    staging: {
+      CLUSTER: "k8s-stage-us-central",
+      NAMESPACE: "qa-verification",
+      LOG_LEVEL: "info",
+      REPLICAS: "2",
+    },
+    prod: {
+      CLUSTER: "k8s-prod-us-west",
+      NAMESPACE: "production-core",
+      LOG_LEVEL: "warn",
+      REPLICAS: "8",
+    },
+  };
+
+  const handleCopy = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedText(id);
+    setTimeout(() => setCopiedText(null), 2000);
+  };
+
+  return (
+    <div className="relative min-h-screen overflow-x-hidden bg-[#07090e] text-slate-100 bg-grid-pattern">
+      {/* Top ambient glow */}
+      <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[600px] bg-glow-gradient" />
+
+      {/* Navigation */}
+      <header className="sticky top-0 z-50 backdrop-blur-md bg-[#07090e]/80 border-b border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-mono font-bold text-lg shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+              DV
+            </div>
+            <div>
+              <span className="font-mono font-bold text-lg tracking-tight text-white">
+                Dev<span className="text-emerald-400">Vault</span>
+              </span>
+              <span className="ml-2 text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                v1.0.0
+              </span>
+            </div>
+          </div>
+
+          <nav className="hidden md:flex items-center space-x-8 text-sm font-medium text-slate-300">
+            <a href="#features" className="hover:text-emerald-400 transition">
+              Features
+            </a>
+            <a href="#interactive" className="hover:text-emerald-400 transition">
+              Playground
+            </a>
+            <a href="#environments" className="hover:text-emerald-400 transition">
+              Environments
+            </a>
+            <a href="#api" className="hover:text-emerald-400 transition">
+              REST API
+            </a>
+            <a href="#downloads" className="hover:text-emerald-400 transition">
+              Downloads
+            </a>
+          </nav>
+
+          <div className="flex items-center space-x-3">
+            <a
+              href="https://github.com/eknowlton/devvault-vibed"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900/60 hover:bg-slate-800 text-xs font-mono text-slate-300 hover:text-white transition"
+            >
+              <span>GitHub</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <a
+              href="#downloads"
+              className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)]"
+            >
+              <Download className="w-4 h-4" />
+              <span>Get DevVault</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <section className="relative pt-20 pb-16 md:pt-28 md:pb-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          {/* Badges row */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 mb-8">
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-500/10 text-purple-300 text-xs font-mono">
+              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+              <span>Vibe Coded using Gemini Anti-Gravity</span>
+            </div>
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-mono">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Offline-First CLI &amp; Code Vault</span>
+            </div>
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 text-xs font-mono">
+              <Server className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Embedded REST API Server</span>
+            </div>
+          </div>
+
+          {/* Main Title */}
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.1]">
+            The CLI &amp; Code Vault for{" "}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400">
+              Terminal Hackers
+            </span>
+          </h1>
+
+          {/* Subtitle */}
+          <p className="mt-6 text-lg sm:text-xl text-slate-400 max-w-3xl mx-auto leading-relaxed">
+            Stop digging through terminal histories, abandoned gists, and Slack
+            threads. DevVault unifies parameterized CLI snippets, app-wide
+            environments, simulated terminal execution, and an embedded REST API
+            into one lightning-fast, keyboard-driven dark workspace.
+          </p>
+
+          {/* Action buttons */}
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <a
+              href="#downloads"
+              className="inline-flex items-center space-x-2.5 px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-base transition shadow-[0_0_25px_rgba(16,185,129,0.35)] hover:shadow-[0_0_35px_rgba(16,185,129,0.5)]"
+            >
+              <Download className="w-5 h-5" />
+              <span>Download Desktop App</span>
+            </a>
+            <a
+              href="#interactive"
+              className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold text-base transition hover:border-slate-600"
+            >
+              <Terminal className="w-5 h-5 text-emerald-400" />
+              <span>Interactive Demo</span>
+            </a>
+          </div>
+
+          {/* One-liner quick curl banner */}
+          <div className="mt-10 inline-flex items-center max-w-2xl w-full mx-auto p-1.5 rounded-xl border border-slate-800 bg-slate-950/80 backdrop-blur-sm text-left">
+            <div className="px-3 py-1 font-mono text-xs text-emerald-400 bg-emerald-500/10 rounded-lg flex items-center space-x-1.5 shrink-0">
+              <Zap className="w-3.5 h-3.5" />
+              <span>curl API</span>
+            </div>
+            <code className="px-3 text-xs sm:text-sm font-mono text-slate-300 truncate select-all flex-1">
+              curl -s http://localhost:4141/api/raw/k8s-deploy | bash
+            </code>
+            <button
+              onClick={() =>
+                handleCopy(
+                  "curl -s http://localhost:4141/api/raw/k8s-deploy | bash",
+                  "hero-curl"
+                )
+              }
+              className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition shrink-0"
+              title="Copy to clipboard"
+            >
+              {copiedText === "hero-curl" ? (
+                <Check className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Hero Interactive Terminal Preview */}
+        <div id="interactive" className="mt-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-slate-800 bg-[#0b0f19] shadow-2xl overflow-hidden glow-border">
+            {/* Terminal Title Bar */}
+            <div className="flex items-center justify-between px-4 py-3 bg-[#080b12] border-b border-slate-800/80">
+              <div className="flex items-center space-x-2">
+                <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
+                <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
+                <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
+                <span className="ml-2 font-mono text-xs text-slate-400">
+                  devvault-session — ethan@workstation:~
+                </span>
+              </div>
+
+              {/* Playground Switcher Tabs */}
+              <div className="flex items-center space-x-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-xs font-mono">
+                <button
+                  onClick={() => setActiveTab("emulator")}
+                  className={`px-3 py-1 rounded-md transition ${
+                    activeTab === "emulator"
+                      ? "bg-emerald-500/20 text-emerald-400 font-semibold"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  ⚡ Emulation
+                </button>
+                <button
+                  onClick={() => setActiveTab("template")}
+                  className={`px-3 py-1 rounded-md transition ${
+                    activeTab === "template"
+                      ? "bg-emerald-500/20 text-emerald-400 font-semibold"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  🧩 Live Template
+                </button>
+                <button
+                  onClick={() => setActiveTab("api")}
+                  className={`px-3 py-1 rounded-md transition ${
+                    activeTab === "api"
+                      ? "bg-emerald-500/20 text-emerald-400 font-semibold"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  🚀 Embedded REST API
+                </button>
+              </div>
+            </div>
+
+            {/* Tab 1: Terminal Emulation Preview */}
+            {activeTab === "emulator" && (
+              <div className="p-6 font-mono text-sm sm:text-base leading-relaxed">
+                <div className="text-slate-500 text-xs mb-3">
+                  # Interactive CLI execution with custom user, exit code, and stdout simulation
+                </div>
+                <div className="flex items-center space-x-2 text-emerald-400">
+                  <span className="text-cyan-400">ethan@macbook-pro</span>
+                  <span className="text-slate-500">:</span>
+                  <span className="text-indigo-400">~/production-k8s</span>
+                  <span className="text-slate-300">$</span>
+                  <span className="text-slate-100 font-semibold">
+                    kubectl rollout restart deployment/api-server -n production
+                  </span>
+                </div>
+
+                <div className="mt-4 p-4 rounded-xl bg-slate-950/70 border border-slate-900 text-xs sm:text-sm text-slate-300 space-y-2">
+                  <div className="text-slate-400 flex items-center space-x-2">
+                    <span className="text-emerald-400">✔</span>
+                    <span>deployment.apps/api-server restarted</span>
+                  </div>
+                  <div className="text-slate-400">
+                    Waiting for deployment rollout to finish: 1 of 4 updated replicas are available...
+                  </div>
+                  <div className="text-slate-400">
+                    Waiting for deployment rollout to finish: 3 of 4 updated replicas are available...
+                  </div>
+                  <div className="text-emerald-400">
+                    deployment &quot;api-server&quot; successfully rolled out!
+                  </div>
+                  <div className="pt-2 border-t border-slate-900 flex items-center justify-between text-xs text-slate-500">
+                    <span className="inline-flex items-center space-x-1.5 text-emerald-400">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>exit code 0</span>
+                    </span>
+                    <span>⚡ 142ms simulated latency</span>
+                    <span className="text-slate-400">DevVault Emulation Engine</span>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+                  <div className="flex items-center space-x-2">
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                      Exportable to SVG Social Cards
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                      Unicode ASCII Box
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                      Markdown Codeblock
+                    </span>
+                  </div>
+                  <button
+                    onClick={() =>
+                      handleCopy(
+                        `╭──[ ethan@macbook-pro:~/production-k8s ]───────────────────────────╮\n│ $ kubectl rollout restart deployment/api-server -n production       │\n├───────────────────────────────────────────────────────────────────┤\n│ deployment.apps/api-server restarted                              │\n│ deployment "api-server" successfully rolled out!                  │\n│ [ ✔ exit 0  •  ⚡ 142ms  •  DevVault ]                            │\n╰───────────────────────────────────────────────────────────────────╯`,
+                        "copy-box"
+                      )
+                    }
+                    className="inline-flex items-center space-x-1.5 text-emerald-400 hover:text-emerald-300 transition"
+                  >
+                    {copiedText === "copy-box" ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied Card!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy ASCII Card</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 2: Live Parameter Template Filler */}
+            {activeTab === "template" && (
+              <div className="p-6 font-mono text-sm leading-relaxed">
+                <div className="text-slate-400 text-xs mb-4">
+                  DevVault automatically extracts <code className="text-amber-300">{"{{PARAM}}"}</code> and <code className="text-amber-300">{"{{PARAM:default}}"}</code> variables. Try typing in the inputs below:
+                </div>
+
+                {/* Variable Input Controls */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                  <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                    <label className="text-xs text-slate-400 block mb-1">
+                      {"{{PORT}}"}
+                    </label>
+                    <input
+                      type="text"
+                      value={templatePort}
+                      onChange={(e) => setTemplatePort(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-emerald-400 text-sm focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                    <label className="text-xs text-slate-400 block mb-1">
+                      {"{{HOST}}"}
+                    </label>
+                    <input
+                      type="text"
+                      value={templateHost}
+                      onChange={(e) => setTemplateHost(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-emerald-400 text-sm focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                    <label className="text-xs text-slate-400 block mb-1">
+                      {"{{WORKERS}}"}
+                    </label>
+                    <input
+                      type="text"
+                      value={templateWorkers}
+                      onChange={(e) => setTemplateWorkers(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-emerald-400 text-sm focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Computed Output */}
+                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 relative group">
+                  <div className="text-xs text-slate-500 mb-1">Computed Command:</div>
+                  <code className="text-emerald-400 text-sm sm:text-base break-all">
+                    docker run -d --name api-gateway -p {templatePort}:80 -e HOST={templateHost} -e WORKERS={templateWorkers} nginx:alpine
+                  </code>
+                  <button
+                    onClick={() =>
+                      handleCopy(
+                        `docker run -d --name api-gateway -p ${templatePort}:80 -e HOST=${templateHost} -e WORKERS=${templateWorkers} nginx:alpine`,
+                        "computed-cmd"
+                      )
+                    }
+                    className="mt-3 inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs transition"
+                  >
+                    {copiedText === "computed-cmd" ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Copied to Clipboard!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Filled Command</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 3: Embedded REST API */}
+            {activeTab === "api" && (
+              <div className="p-6 font-mono text-sm leading-relaxed">
+                <div className="text-slate-400 text-xs mb-3">
+                  DevVault runs an embedded, zero-dependency Node.js HTTP server. Start it in 1-click inside the desktop app:
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between text-xs text-slate-400">
+                    <span className="text-cyan-400 font-bold">GET /api/commands</span>
+                    <span className="text-emerald-400">200 OK • 12ms</span>
+                  </div>
+                  <pre className="text-xs text-slate-300 overflow-x-auto leading-5">
+{`{
+  "status": "healthy",
+  "version": "1.0.0",
+  "totalCommands": 48,
+  "data": [
+    {
+      "id": "k8s-rollout",
+      "title": "Kubernetes Deployment Zero-Downtime Rollout",
+      "command": "kubectl rollout restart deployment/{{DEPLOYMENT:api}} -n {{NAMESPACE:prod}}",
+      "category": "Kubernetes",
+      "tags": ["k8s", "devops", "containers"]
+    }
+  ]
+}`}
+                  </pre>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+                  <span className="text-slate-400">
+                    Endpoints: <code className="text-emerald-400">/api/commands</code> • <code className="text-emerald-400">/api/recipes</code> • <code className="text-emerald-400">/api/snippets</code> • <code className="text-emerald-400">/api/raw/:id</code>
+                  </span>
+                  <button
+                    onClick={() =>
+                      handleCopy("curl http://localhost:4141/api/commands", "api-curl")
+                    }
+                    className="inline-flex items-center space-x-1.5 text-emerald-400 hover:text-emerald-300 transition"
+                  >
+                    {copiedText === "api-curl" ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied Curl Command!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy curl query</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* App-Wide Environments Showcase */}
+      <section id="environments" className="py-20 border-t border-slate-800/80 bg-[#090d16]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-mono mb-4">
+                <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                <span>App-Wide Environments</span>
+              </div>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-snug">
+                One Environment Toggle.{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">
+                  Universal Variable Propagation.
+                </span>
+              </h2>
+              <p className="mt-4 text-slate-400 text-base leading-relaxed">
+                Stop manually swapping hosts, ports, cluster names, and database endpoints between environments. In DevVault, define app-wide environments like <strong>Production</strong>, <strong>Staging</strong>, or <strong>Local Dev</strong>.
+              </p>
+              <p className="mt-2 text-slate-400 text-base leading-relaxed">
+                When you activate an environment, every command card, template parameter, and terminal emulator instantly reflects that environment&apos;s active variables.
+              </p>
+
+              {/* Environment Switcher */}
+              <div className="mt-6 flex items-center space-x-3">
+                <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
+                  Select Active Environment:
+                </span>
+                <div className="flex rounded-lg bg-slate-900 border border-slate-800 p-1 font-mono text-xs">
+                  {(["dev", "staging", "prod"] as const).map((env) => (
+                    <button
+                      key={env}
+                      onClick={() => setActiveEnv(env)}
+                      className={`px-3 py-1.5 rounded uppercase font-bold transition ${
+                        activeEnv === env
+                          ? "bg-emerald-500 text-slate-950 shadow-sm"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {env}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Visual preview of environment cascade */}
+            <div className="p-6 rounded-2xl border border-slate-800 bg-[#070a11] glow-border font-mono">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-800 text-xs">
+                <span className="text-slate-400 flex items-center space-x-2">
+                  <Sliders className="w-4 h-4 text-emerald-400" />
+                  <span>Active Environment Context</span>
+                </span>
+                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold uppercase">
+                  ● {activeEnv} ACTIVE
+                </span>
+              </div>
+
+              <div className="mt-4 space-y-2 text-xs">
+                <div className="text-slate-500"># Active Environment Variables</div>
+                <div className="grid grid-cols-2 gap-2 p-3 rounded-lg bg-slate-950 border border-slate-900">
+                  <div>
+                    <span className="text-slate-500 block">CLUSTER</span>
+                    <span className="text-cyan-300 font-semibold">{envVariables[activeEnv].CLUSTER}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">NAMESPACE</span>
+                    <span className="text-cyan-300 font-semibold">{envVariables[activeEnv].NAMESPACE}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">LOG_LEVEL</span>
+                    <span className="text-amber-300 font-semibold">{envVariables[activeEnv].LOG_LEVEL}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">REPLICAS</span>
+                    <span className="text-emerald-400 font-semibold">{envVariables[activeEnv].REPLICAS}</span>
+                  </div>
+                </div>
+
+                <div className="pt-3 text-slate-500"># Command Preview with Environment Variables Auto-Substituted:</div>
+                <div className="p-3 rounded-lg bg-slate-950 border border-emerald-500/30 text-emerald-400 text-xs break-all">
+                  kubectl scale deployment/web-frontend --replicas={envVariables[activeEnv].REPLICAS} -n {envVariables[activeEnv].NAMESPACE} --context={envVariables[activeEnv].CLUSTER}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Core Features Grid */}
+      <section id="features" className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 text-xs font-mono mb-4">
+            <Zap className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Built for Speed &amp; Developer Ergonomics</span>
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+            Engineered for Modern CLI Workflows
+          </h2>
+          <p className="mt-4 text-slate-400 text-base sm:text-lg">
+            Everything you need to capture, organize, test, and share critical command-line knowledge across your entire team.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Card 1 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-5 group-hover:scale-105 transition">
+                <Search className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Multi-Token Fuzzy Search</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                Instant token scoring across titles, commands, and #tags. Press <code className="text-emerald-400">/</code> anywhere to jump directly to search.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-emerald-400 flex items-center space-x-1">
+              <span>Instant Scoring</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+
+          {/* Card 2 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-5 group-hover:scale-105 transition">
+                <Sliders className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Interactive Template Filler</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                Detects <code className="text-amber-300">{"{{PARAM}}"}</code> and <code className="text-amber-300">{"{{PARAM:default}}"}</code> placeholders with live in-place inputs and 1-tap copy.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-cyan-400 flex items-center space-x-1">
+              <span>Live Interpolation</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+
+          {/* Card 3 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-5 group-hover:scale-105 transition">
+                <Server className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Embedded REST API Server</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                Zero-dependency HTTP daemon. Query endpoints from scripts or pipe directly: <code className="text-indigo-300">curl .../raw/:id | bash</code>.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-indigo-400 flex items-center space-x-1">
+              <span>Port 4141 Default</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+
+          {/* Card 4 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-5 group-hover:scale-105 transition">
+                <Terminal className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Terminal Emulation &amp; Cards</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                Simulated typing animation, stdout/stderr presets, latency metrics, and export to SVG social cards or ASCII terminal boxes.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-amber-400 flex items-center space-x-1">
+              <span>Vector SVG &amp; ASCII</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+
+          {/* Card 5 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 mb-5 group-hover:scale-105 transition">
+                <Code2 className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Zero-Dependency Highlighting</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                High-speed tokenizer for Bash/Shell, TypeScript, JavaScript, Python, SQL, and Dockerfile with zero bundle bloat.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-purple-400 flex items-center space-x-1">
+              <span>5 Languages</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+
+          {/* Card 6 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mb-5 group-hover:scale-105 transition">
+                <Globe className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Peer Vault Importer</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                Connect to a colleague&apos;s DevVault server over HTTP. Inspect and selectively import snippets with automated deduplication.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-rose-400 flex items-center space-x-1">
+              <span>Peer Sync</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+
+          {/* Card 7 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-5 group-hover:scale-105 transition">
+                <Shield className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Private vs. Public Visibility</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                Tag commands as 🔒 Private to hide them from the unauthenticated API while keeping public cheat sheets queryable.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-emerald-400 flex items-center space-x-1">
+              <span>Role-Based Privacy</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+
+          {/* Card 8 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-5 group-hover:scale-105 transition">
+                <Monitor className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Native Desktop Everywhere</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                First-class Electron builds for Linux (AppImage/deb), Windows (installer/portable), and macOS (dmg) with dark titlebars.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-cyan-400 flex items-center space-x-1">
+              <span>Linux • Windows • macOS</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* REST API Deep Dive Section */}
+      <section id="api" className="py-20 bg-[#080b13] border-t border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mb-12">
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 text-xs font-mono mb-4">
+              <Server className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Programmatic Automation</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Embeddable REST API Server
+            </h2>
+            <p className="mt-4 text-slate-400 text-base leading-relaxed">
+              DevVault isn&apos;t just a desktop GUI; it doubles as a local developer micro-service. Integrate your notebook into shell scripts, CI/CD pipelines, or Alfred/Raycast workflows.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 font-mono">
+            {/* Endpoint 1 */}
+            <div className="p-5 rounded-xl border border-slate-800 bg-slate-950/80">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-bold">
+                  GET
+                </span>
+                <span className="text-xs text-slate-500">/api/commands</span>
+              </div>
+              <p className="text-xs text-slate-400 font-sans mb-3">
+                Returns all stored commands with metadata, parameters, tags, and category filters.
+              </p>
+              <div className="p-2.5 rounded bg-slate-900 border border-slate-800 text-[11px] text-slate-300 overflow-x-auto">
+                curl http://localhost:4141/api/commands?category=docker
+              </div>
+            </div>
+
+            {/* Endpoint 2 */}
+            <div className="p-5 rounded-xl border border-slate-800 bg-slate-950/80">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 font-bold">
+                  GET
+                </span>
+                <span className="text-xs text-slate-500">/api/raw/:id</span>
+              </div>
+              <p className="text-xs text-slate-400 font-sans mb-3">
+                Outputs pure raw plaintext script ready to pipe straight into <code className="text-cyan-300">bash</code>.
+              </p>
+              <div className="p-2.5 rounded bg-slate-900 border border-slate-800 text-[11px] text-slate-300 overflow-x-auto">
+                curl -s http://localhost:4141/api/raw/101 | bash
+              </div>
+            </div>
+
+            {/* Endpoint 3 */}
+            <div className="p-5 rounded-xl border border-slate-800 bg-slate-950/80">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 font-bold">
+                  POST
+                </span>
+                <span className="text-xs text-slate-500">/api/commands</span>
+              </div>
+              <p className="text-xs text-slate-400 font-sans mb-3">
+                Programmatically add new commands from CLI tools or terminal hooks with token authentication.
+              </p>
+              <div className="p-2.5 rounded bg-slate-900 border border-slate-800 text-[11px] text-slate-300 overflow-x-auto">
+                curl -X POST -H &quot;x-api-key: dev&quot; http://localhost:4141/api/commands
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Downloads Section */}
+      <section id="downloads" className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-mono mb-4">
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Multi-Platform Releases</span>
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+            Download DevVault for Your OS
+          </h2>
+          <p className="mt-4 text-slate-400 text-base sm:text-lg">
+            Standalone, fully offline native desktop applications with zero telemetries and automatic dark titlebar integration.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {/* Linux Card */}
+          <div className="p-7 rounded-2xl border border-slate-800 bg-[#0a0e18] flex flex-col justify-between glow-border">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-6 font-mono font-bold">
+                🐧
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">Linux</h3>
+              <p className="text-sm text-slate-400 mb-6 leading-relaxed">
+                Universal AppImage, Debian package (.deb), and standalone tarball. Verified on Ubuntu, Fedora, Debian, and Arch Linux.
+              </p>
+              <ul className="text-xs font-mono text-slate-300 space-y-2 mb-6">
+                <li className="flex items-center space-x-2">
+                  <Check className="w-4 h-4 text-emerald-400" />
+                  <span>DevVault-1.0.0.AppImage</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Check className="w-4 h-4 text-emerald-400" />
+                  <span>devvault_1.0.0_amd64.deb</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Check className="w-4 h-4 text-emerald-400" />
+                  <span>devvault-1.0.0.tar.gz</span>
+                </li>
+              </ul>
+            </div>
+            <a
+              href="https://github.com/eknowlton/devvault-vibed/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center font-semibold text-sm text-slate-200 transition hover:border-emerald-500/50 flex items-center justify-center space-x-2"
+            >
+              <span>Download Linux Assets</span>
+              <ExternalLink className="w-4 h-4 text-slate-400" />
+            </a>
+          </div>
+
+          {/* Windows Card */}
+          <div className="p-7 rounded-2xl border border-slate-800 bg-[#0a0e18] flex flex-col justify-between glow-border">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mb-6 font-mono font-bold">
+                🪟
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">Windows</h3>
+              <p className="text-sm text-slate-400 mb-6 leading-relaxed">
+                Modern 64-bit installer with custom Windows dark titlebar overlay, plus a single zero-install portable executable.
+              </p>
+              <ul className="text-xs font-mono text-slate-300 space-y-2 mb-6">
+                <li className="flex items-center space-x-2">
+                  <Check className="w-4 h-4 text-cyan-400" />
+                  <span>DevVault Setup 1.0.0.exe (NSIS)</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Check className="w-4 h-4 text-cyan-400" />
+                  <span>DevVault 1.0.0 Portable.exe</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Check className="w-4 h-4 text-cyan-400" />
+                  <span>devvault-1.0.0-win.zip</span>
+                </li>
+              </ul>
+            </div>
+            <a
+              href="https://github.com/eknowlton/devvault-vibed/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center font-semibold text-sm text-slate-200 transition hover:border-cyan-500/50 flex items-center justify-center space-x-2"
+            >
+              <span>Download Windows Assets</span>
+              <ExternalLink className="w-4 h-4 text-slate-400" />
+            </a>
+          </div>
+
+          {/* macOS Card */}
+          <div className="p-7 rounded-2xl border border-slate-800 bg-[#0a0e18] flex flex-col justify-between glow-border">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-6 font-mono font-bold">
+                🍎
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">macOS</h3>
+              <p className="text-sm text-slate-400 mb-6 leading-relaxed">
+                Native Apple Silicon &amp; Intel universal builds with macOS hidden-inset traffic light controls and Retina styling.
+              </p>
+              <ul className="text-xs font-mono text-slate-300 space-y-2 mb-6">
+                <li className="flex items-center space-x-2">
+                  <Check className="w-4 h-4 text-purple-400" />
+                  <span>DevVault-1.0.0.dmg</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Check className="w-4 h-4 text-purple-400" />
+                  <span>DevVault-1.0.0-mac.zip</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Check className="w-4 h-4 text-purple-400" />
+                  <span>Apple Silicon &amp; Intel Universal</span>
+                </li>
+              </ul>
+            </div>
+            <a
+              href="https://github.com/eknowlton/devvault-vibed/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center font-semibold text-sm text-slate-200 transition hover:border-purple-500/50 flex items-center justify-center space-x-2"
+            >
+              <span>Download macOS Assets</span>
+              <ExternalLink className="w-4 h-4 text-slate-400" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-800/80 bg-[#05070b] py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-mono font-bold text-base">
+                DV
+              </div>
+              <span className="font-mono font-bold text-white">
+                Dev<span className="text-emerald-400">Vault</span>
+              </span>
+              <span className="text-xs text-slate-500 font-mono">
+                — Developer CLI &amp; Code Notebook
+              </span>
+            </div>
+
+            {/* AntiGravity Badge */}
+            <div className="flex items-center space-x-3">
+              <a
+                href="https://deepmind.google/technologies/gemini/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-xs font-mono text-purple-300 transition"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                <span>Vibe Coded using Gemini Anti-Gravity</span>
+              </a>
+            </div>
+
+            <div className="text-xs text-slate-500 font-mono flex items-center space-x-4">
+              <a
+                href="https://github.com/eknowlton/devvault-vibed/blob/master/LICENSE"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-slate-300 transition"
+              >
+                MIT License
+              </a>
+              <span>•</span>
+              <a
+                href="https://github.com/eknowlton/devvault-vibed"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-slate-300 transition"
+              >
+                GitHub Repository
+              </a>
+              <span>•</span>
+              <span>dv.01a.in</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

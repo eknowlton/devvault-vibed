@@ -1,0 +1,72 @@
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.join(__dirname, '..');
+
+console.log('Testing Next.js Landing Page & Cloudflare Pages Configuration...');
+
+// 1. Check landing package.json
+const pkgPath = path.join(rootDir, 'landing', 'package.json');
+assert.ok(fs.existsSync(pkgPath), 'landing/package.json must exist');
+const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+assert.ok(pkg.scripts?.build, 'landing/package.json must have build script');
+assert.ok(pkg.scripts?.deploy, 'landing/package.json must have deploy script');
+assert.ok(pkg.dependencies?.next, 'landing/package.json must depend on next');
+assert.ok(pkg.dependencies?.['lucide-react'], 'landing/package.json must depend on lucide-react');
+console.log('✔ landing/package.json is valid with required scripts and dependencies');
+
+// 2. Check next.config.ts
+const nextConfigPath = path.join(rootDir, 'landing', 'next.config.ts');
+assert.ok(fs.existsSync(nextConfigPath), 'landing/next.config.ts must exist');
+const nextConfigContent = fs.readFileSync(nextConfigPath, 'utf8');
+assert.ok(
+  nextConfigContent.includes('output: "export"'),
+  'next.config.ts must configure static HTML export (output: "export") for Cloudflare Pages'
+);
+assert.ok(
+  nextConfigContent.includes('unoptimized: true'),
+  'next.config.ts must set images.unoptimized: true for static export'
+);
+console.log('✔ landing/next.config.ts is configured for static export');
+
+// 3. Check wrangler.toml
+const wranglerPath = path.join(rootDir, 'landing', 'wrangler.toml');
+assert.ok(fs.existsSync(wranglerPath), 'landing/wrangler.toml must exist');
+const wranglerContent = fs.readFileSync(wranglerPath, 'utf8');
+assert.ok(
+  wranglerContent.includes('pages_build_output_dir = "out"'),
+  'wrangler.toml must set pages_build_output_dir = "out"'
+);
+assert.ok(
+  wranglerContent.includes('dv.01a.in'),
+  'wrangler.toml must declare custom domain dv.01a.in'
+);
+console.log('✔ landing/wrangler.toml is valid with Cloudflare Pages config for dv.01a.in');
+
+// 4. Check Cloudflare headers and assets
+const headersPath = path.join(rootDir, 'landing', 'public', '_headers');
+assert.ok(fs.existsSync(headersPath), 'landing/public/_headers must exist');
+const headersContent = fs.readFileSync(headersPath, 'utf8');
+assert.ok(headersContent.includes('X-Content-Type-Options: nosniff'), '_headers must include security headers');
+assert.ok(headersContent.includes('Cache-Control'), '_headers must include cache rules');
+
+const iconPath = path.join(rootDir, 'landing', 'public', 'icon.png');
+const faviconPath = path.join(rootDir, 'landing', 'public', 'favicon.png');
+assert.ok(fs.existsSync(iconPath), 'landing/public/icon.png must exist');
+assert.ok(fs.existsSync(faviconPath), 'landing/public/favicon.png must exist');
+console.log('✔ landing/public/_headers and icons are in place');
+
+// 5. Check GitHub Actions workflow for Cloudflare Pages
+const workflowPath = path.join(rootDir, '.github', 'workflows', 'deploy-pages.yml');
+assert.ok(fs.existsSync(workflowPath), '.github/workflows/deploy-pages.yml must exist');
+const workflowContent = fs.readFileSync(workflowPath, 'utf8');
+assert.ok(workflowContent.includes('landing/**'), 'deploy-pages.yml must trigger on changes in landing/**');
+assert.ok(workflowContent.includes('cloudflare/wrangler-action'), 'deploy-pages.yml must use wrangler action');
+assert.ok(workflowContent.includes('pages deploy out'), 'deploy-pages.yml must deploy out directory');
+console.log('✔ .github/workflows/deploy-pages.yml is valid and configured');
+
+console.log('All Landing & Cloudflare Pages configuration checks passed successfully!');

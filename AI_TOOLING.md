@@ -42,6 +42,9 @@ HOME=/tmp npx expo lint
 | **Package macOS** | `npm run build:mac` | Builds `.dmg` and `.zip` for macOS. |
 | **Package All Platforms** | `npm run build:all` | Builds Windows, Linux, and macOS simultaneously. |
 | **Start Standalone API Server**| `npm run api:start` | Runs `node server/apiServer.mjs` (defaults to port `4141`). |
+| **Landing Page Dev Server** | `npm run landing:dev` | Starts Next.js dev server in `landing/` on port `3000`. |
+| **Landing Page Static Build**| `npm run landing:build` | Exports Next.js static landing site to `landing/out/`. |
+| **Landing Page Cloudflare Deploy**| `npm run landing:deploy` | Deploys static build to Cloudflare Pages (`dv.01a.in`). |
 
 ---
 
@@ -77,7 +80,7 @@ DevVault maintains a **zero-dependency ESM test suite** located in `tests/` powe
 npm run test:all
 ```
 
-### Included Test Suites (11 Suites)
+### Included Test Suites (12 Suites)
 1. **Template Parameter Parser** (`tests/testTemplateParser.mjs`): Placeholders, defaults, substitution.
 2. **Search & Relevance Engine** (`tests/testSearchEngine.mjs`): Token scoring, tags, category filtering.
 3. **Syntax Highlighting Tokenizer** (`tests/testSyntaxHighlighter.mjs`): Regex tokenization across 5 languages.
@@ -89,9 +92,10 @@ npm run test:all
 9. **Programmatic Embedded API Server** (`tests/testEmbeddedServer.mjs`): In-process server lifecycle & endpoints.
 10. **App-Wide Environments & Variables** (`tests/testEnvironmentVariables.mjs`): Precedence, active env resolution.
 11. **Electron Window & Menu Bar Config** (`tests/testElectronWindowConfig.mjs`): Dark decorations, hidden menus, drag regions, pointer cursor.
+12. **Next.js Landing & Cloudflare Pages** (`tests/testLandingConfig.mjs`): Static export, wrangler, headers, and CI/CD workflow.
 
 > [!IMPORTANT]
-> **Always run `npm run test:all` before finishing any task.** All 11 suites must pass and `tsc --noEmit` must report 0 errors.
+> **Always run `npm run test:all` before finishing any task.** All 12 suites must pass and `tsc --noEmit` must report 0 errors.
 
 ---
 
