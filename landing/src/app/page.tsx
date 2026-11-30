@@ -85,9 +85,16 @@ export default function LandingPage() {
               <span className="font-mono font-bold text-lg tracking-tight text-white">
                 Dev<span className="text-emerald-400">Vault</span>
               </span>
-              <span className="ml-2 text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                v1.0.0
-              </span>
+              <a
+                href="https://github.com/eknowlton/devvault-vibed/releases"
+                target="_blank"
+                rel="noreferrer"
+                className="ml-2 text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition inline-flex items-center space-x-1"
+                title="View GitHub Releases"
+              >
+                <span>v1.0.0</span>
+                <ExternalLink className="w-2.5 h-2.5" />
+              </a>
             </div>
           </div>
 
@@ -107,9 +114,27 @@ export default function LandingPage() {
             <a href="#downloads" className="hover:text-emerald-400 transition">
               Downloads
             </a>
+            <a
+              href="https://github.com/eknowlton/devvault-vibed/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-emerald-400 transition flex items-center space-x-1"
+            >
+              <span>Releases</span>
+              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+            </a>
           </nav>
 
           <div className="flex items-center space-x-3">
+            <a
+              href="https://github.com/eknowlton/devvault-vibed/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-mono text-emerald-400 transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Releases</span>
+            </a>
             <a
               href="https://github.com/eknowlton/devvault-vibed"
               target="_blank"
@@ -796,6 +821,18 @@ export default function LandingPage() {
           <p className="mt-4 text-slate-400 text-base sm:text-lg">
             Standalone, fully offline native desktop applications with zero telemetries and automatic dark titlebar integration.
           </p>
+          <div className="mt-6 flex justify-center">
+            <a
+              href="https://github.com/eknowlton/devvault-vibed/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/40 hover:border-emerald-500/80 text-emerald-400 hover:text-emerald-300 font-mono text-xs sm:text-sm font-semibold transition shadow-[0_0_20px_rgba(16,185,129,0.15)] hover:shadow-[0_0_25px_rgba(16,185,129,0.3)]"
+            >
+              <Download className="w-4 h-4" />
+              <span>View All Releases &amp; Assets on GitHub</span>
+              <ExternalLink className="w-3.5 h-3.5 text-emerald-400/80" />
+            </a>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -939,6 +976,15 @@ export default function LandingPage() {
             </div>
 
             <div className="text-xs text-slate-500 font-mono flex items-center space-x-4">
+              <a
+                href="https://github.com/eknowlton/devvault-vibed/releases"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-emerald-400 transition"
+              >
+                Releases
+              </a>
+              <span>•</span>
               <a
                 href="https://github.com/eknowlton/devvault-vibed/blob/master/LICENSE"
                 target="_blank"

@@ -77,4 +77,18 @@ assert.ok(workflowContent.includes('cloudflare/wrangler-action'), 'deploy-pages.
 assert.ok(workflowContent.includes('pages deploy out'), 'deploy-pages.yml must deploy out directory');
 console.log('✔ .github/workflows/deploy-pages.yml is valid and configured');
 
+// 6. Check Landing Page contains GitHub Releases links
+const landingPagePath = path.join(rootDir, 'landing', 'src', 'app', 'page.tsx');
+assert.ok(fs.existsSync(landingPagePath), 'landing/src/app/page.tsx must exist');
+const landingPageContent = fs.readFileSync(landingPagePath, 'utf8');
+assert.ok(
+  landingPageContent.includes('https://github.com/eknowlton/devvault-vibed/releases'),
+  'landing/src/app/page.tsx must contain links to GitHub Releases'
+);
+assert.ok(
+  landingPageContent.includes('>Releases<') || landingPageContent.includes('<span>Releases</span>'),
+  'landing/src/app/page.tsx must display Releases navigation links'
+);
+console.log('✔ landing/src/app/page.tsx includes GitHub Releases links');
+
 console.log('All Landing & Cloudflare Pages configuration checks passed successfully!');
