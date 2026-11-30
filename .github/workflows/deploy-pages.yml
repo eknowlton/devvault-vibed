@@ -2,7 +2,8 @@ name: Deploy Landing Page to Cloudflare Pages
 
 on:
   push:
-    branches: [ master, main ]
+    branches: 
+      - master
     paths:
       - 'landing/**'
       - '.github/workflows/deploy-pages.yml'
