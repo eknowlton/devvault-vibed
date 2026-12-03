@@ -89,18 +89,23 @@ assert.ok(
   landingPageContent.includes('>Releases<') || landingPageContent.includes('<span>Releases</span>'),
   'landing/src/app/page.tsx must display Releases navigation links'
 );
+const rootPkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
 assert.ok(
-  landingPageContent.includes('https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe'),
-  'landing/src/app/page.tsx must include direct download link to Windows NSIS installer DevVault-Setup.exe'
+  landingPageContent.includes(`DEFAULT_VERSION = "${rootPkg.version}"`),
+  `landing/src/app/page.tsx DEFAULT_VERSION must match root package.json version (${rootPkg.version})`
 );
 assert.ok(
-  landingPageContent.includes('https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable.exe'),
-  'landing/src/app/page.tsx must include direct download link to Windows Portable executable'
+  landingPageContent.includes('https://api.github.com/repos/eknowlton/devvault-vibed/releases/latest'),
+  'landing/src/app/page.tsx must dynamically resolve live release download URLs from GitHub Releases API'
 );
 assert.ok(
-  landingPageContent.includes('https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.AppImage'),
-  'landing/src/app/page.tsx must include direct download link to Linux AppImage'
+  landingPageContent.includes('DevVault-Setup-${version}.exe') && landingPageContent.includes('DevVault-Portable-${version}.exe'),
+  'landing/src/app/page.tsx must build fallback installer URLs matching versioned release artifacts'
 );
-console.log('✔ landing/src/app/page.tsx includes GitHub Releases and direct Windows/Linux installer links');
+assert.ok(
+  landingPageContent.includes('DevVault-${version}-linux-x64.AppImage'),
+  'landing/src/app/page.tsx must build fallback Linux AppImage URL matching versioned release artifact'
+);
+console.log('✔ landing/src/app/page.tsx includes GitHub Releases and dynamic/versioned Windows & Linux installer links');
 
 console.log('All Landing & Cloudflare Pages configuration checks passed successfully!');

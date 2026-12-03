@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Terminal,
@@ -28,11 +28,101 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
+const DEFAULT_VERSION = "1.0.11";
+const REPO_RELEASES_BASE = "https://github.com/eknowlton/devvault-vibed/releases";
+
+interface ReleaseAssetLink {
+  name: string;
+  url: string;
+}
+
+interface ReleaseDownloadsState {
+  tag: string;
+  winSetup: ReleaseAssetLink;
+  winPortable: ReleaseAssetLink;
+  winZip: ReleaseAssetLink;
+  linuxAppImage: ReleaseAssetLink;
+  linuxDeb: ReleaseAssetLink;
+  linuxTarGz: ReleaseAssetLink;
+}
+
+function createDefaultReleaseState(version: string): ReleaseDownloadsState {
+  const base = `${REPO_RELEASES_BASE}/latest/download`;
+  return {
+    tag: `v${version}`,
+    winSetup: {
+      name: `DevVault-Setup-${version}.exe`,
+      url: `${base}/DevVault-Setup-${version}.exe`,
+    },
+    winPortable: {
+      name: `DevVault-Portable-${version}.exe`,
+      url: `${base}/DevVault-Portable-${version}.exe`,
+    },
+    winZip: {
+      name: `DevVault-${version}-win-x64.zip`,
+      url: `${base}/DevVault-${version}-win-x64.zip`,
+    },
+    linuxAppImage: {
+      name: `DevVault-${version}-linux-x64.AppImage`,
+      url: `${base}/DevVault-${version}-linux-x64.AppImage`,
+    },
+    linuxDeb: {
+      name: `DevVault-${version}-linux-amd64.deb`,
+      url: `${base}/DevVault-${version}-linux-amd64.deb`,
+    },
+    linuxTarGz: {
+      name: `DevVault-${version}-linux-x64.tar.gz`,
+      url: `${base}/DevVault-${version}-linux-x64.tar.gz`,
+    },
+  };
+}
+
 export default function LandingPage() {
   const [activeTab, setActiveTab] = useState<"emulator" | "template" | "api">(
     "emulator"
   );
   const [copiedText, setCopiedText] = useState<string | null>(null);
+  const [releaseDownloads, setReleaseDownloads] = useState<ReleaseDownloadsState>(() =>
+    createDefaultReleaseState(DEFAULT_VERSION)
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("https://api.github.com/repos/eknowlton/devvault-vibed/releases/latest")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.assets)) return;
+        const assets: Array<{ name?: string; browser_download_url?: string }> = data.assets;
+        const pick = (predicate: (lowerName: string) => boolean): ReleaseAssetLink | null => {
+          const found = assets.find(
+            (a) => typeof a.name === "string" && typeof a.browser_download_url === "string" && predicate(a.name.toLowerCase())
+          );
+          return found?.name && found?.browser_download_url
+            ? { name: found.name, url: found.browser_download_url }
+            : null;
+        };
+
+        setReleaseDownloads((prev) => ({
+          tag: typeof data.tag_name === "string" && data.tag_name ? data.tag_name : prev.tag,
+          winSetup:
+            pick((n) => n.endsWith(".exe") && n.includes("setup")) ||
+            pick((n) => n.endsWith(".exe") && !n.includes("portable")) ||
+            prev.winSetup,
+          winPortable:
+            pick((n) => n.endsWith(".exe") && n.includes("portable")) || prev.winPortable,
+          winZip:
+            pick((n) => n.endsWith(".zip") && n.includes("win")) || prev.winZip,
+          linuxAppImage: pick((n) => n.endsWith(".appimage")) || prev.linuxAppImage,
+          linuxDeb: pick((n) => n.endsWith(".deb")) || prev.linuxDeb,
+          linuxTarGz: pick((n) => n.endsWith(".tar.gz")) || prev.linuxTarGz,
+        }));
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Interactive template demo state
   const [templatePort, setTemplatePort] = useState("8080");
@@ -92,7 +182,7 @@ export default function LandingPage() {
                 className="ml-2 text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition inline-flex items-center space-x-1"
                 title="View GitHub Releases"
               >
-                <span>v1.0.0</span>
+                <span>{releaseDownloads.tag}</span>
                 <ExternalLink className="w-2.5 h-2.5" />
               </a>
             </div>
@@ -193,7 +283,7 @@ export default function LandingPage() {
           {/* Action buttons */}
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
             <a
-              href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe"
+              href={releaseDownloads.winSetup.url}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center space-x-2.5 px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-base transition shadow-[0_0_25px_rgba(16,185,129,0.35)] hover:shadow-[0_0_35px_rgba(16,185,129,0.5)]"
@@ -857,44 +947,44 @@ export default function LandingPage() {
               <ul className="text-xs font-mono text-slate-300 space-y-2.5 mb-6">
                 <li>
                   <a
-                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.AppImage"
+                    href={releaseDownloads.linuxAppImage.url}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center space-x-2 hover:text-emerald-400 transition"
                   >
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>DevVault-linux-x64.AppImage</span>
+                    <span>{releaseDownloads.linuxAppImage.name}</span>
                     <ExternalLink className="w-3 h-3 text-slate-500" />
                   </a>
                 </li>
                 <li>
                   <a
-                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-amd64.deb"
+                    href={releaseDownloads.linuxDeb.url}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center space-x-2 hover:text-emerald-400 transition"
                   >
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>DevVault-linux-amd64.deb</span>
+                    <span>{releaseDownloads.linuxDeb.name}</span>
                     <ExternalLink className="w-3 h-3 text-slate-500" />
                   </a>
                 </li>
                 <li>
                   <a
-                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.tar.gz"
+                    href={releaseDownloads.linuxTarGz.url}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center space-x-2 hover:text-emerald-400 transition"
                   >
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>DevVault-linux-x64.tar.gz</span>
+                    <span>{releaseDownloads.linuxTarGz.name}</span>
                     <ExternalLink className="w-3 h-3 text-slate-500" />
                   </a>
                 </li>
               </ul>
             </div>
             <a
-              href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.AppImage"
+              href={releaseDownloads.linuxAppImage.url}
               target="_blank"
               rel="noreferrer"
               className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center font-semibold text-sm text-slate-200 transition hover:border-emerald-500/50 flex items-center justify-center space-x-2"
@@ -922,44 +1012,44 @@ export default function LandingPage() {
               <ul className="text-xs font-mono text-slate-300 space-y-2.5 mb-6">
                 <li>
                   <a
-                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe"
+                    href={releaseDownloads.winSetup.url}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center space-x-2 text-cyan-300 hover:text-cyan-200 transition font-semibold"
                   >
                     <Check className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <span>DevVault-Setup.exe (Installer)</span>
+                    <span>{releaseDownloads.winSetup.name} (Installer)</span>
                     <ExternalLink className="w-3 h-3 text-cyan-400/80" />
                   </a>
                 </li>
                 <li>
                   <a
-                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable.exe"
+                    href={releaseDownloads.winPortable.url}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center space-x-2 hover:text-cyan-300 transition"
                   >
                     <Check className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <span>DevVault-Portable.exe</span>
+                    <span>{releaseDownloads.winPortable.name}</span>
                     <ExternalLink className="w-3 h-3 text-slate-500" />
                   </a>
                 </li>
                 <li>
                   <a
-                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-win-x64.zip"
+                    href={releaseDownloads.winZip.url}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center space-x-2 hover:text-cyan-300 transition"
                   >
                     <Check className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <span>DevVault-win-x64.zip</span>
+                    <span>{releaseDownloads.winZip.name}</span>
                     <ExternalLink className="w-3 h-3 text-slate-500" />
                   </a>
                 </li>
               </ul>
             </div>
             <a
-              href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe"
+              href={releaseDownloads.winSetup.url}
               target="_blank"
               rel="noreferrer"
               className="w-full py-3 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-center font-bold text-sm text-slate-950 transition shadow-[0_0_20px_rgba(34,211,238,0.25)] flex items-center justify-center space-x-2"

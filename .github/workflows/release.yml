@@ -89,12 +89,30 @@ jobs:
             CLEAN_VER="${TAG#v}"
             CLEAN_VER="${CLEAN_VER%%-*}"
             if [[ "$CLEAN_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "Syncing package.json version to $CLEAN_VER"
-              npm version "$CLEAN_VER" --no-git-tag-version --allow-same-version || true
+              echo "Syncing package.json, package-lock.json, and app.json version to $CLEAN_VER"
+              node -e "
+                const fs = require('fs');
+                const ver = '$CLEAN_VER';
+                for (const file of ['package.json', 'package-lock.json']) {
+                  if (fs.existsSync(file)) {
+                    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+                    data.version = ver;
+                    if (data.packages && data.packages['']) data.packages[''].version = ver;
+                    fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+                  }
+                }
+                if (fs.existsSync('app.json')) {
+                  const appCfg = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+                  if (appCfg.expo) appCfg.expo.version = ver;
+                  fs.writeFileSync('app.json', JSON.stringify(appCfg, null, 2) + '\n');
+                }
+              "
             fi
           fi
+          echo "Active build version: $(node -p "require('./package.json').version")"
 
       - name: Build Desktop Distributables
+        shell: bash
         run: ${{ matrix.cmd }} -- --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -102,15 +120,17 @@ jobs:
       - name: Verify Built Artifacts
         shell: bash
         run: |
+          PKG_VER=$(node -p "require('./package.json').version")
+          echo "Verifying built artifacts for version: $PKG_VER"
           ls -la release/
           if [ "${{ matrix.platform }}" = "windows" ]; then
-            test -f release/DevVault-Setup.exe || { echo "Missing Windows NSIS installer release/DevVault-Setup.exe"; exit 1; }
-            test -f release/DevVault-Portable.exe || { echo "Missing Windows Portable release/DevVault-Portable.exe"; exit 1; }
-            test -f release/DevVault-win-x64.zip || { echo "Missing Windows Archive release/DevVault-win-x64.zip"; exit 1; }
+            test -f "release/DevVault-Setup-${PKG_VER}.exe" || { echo "Missing Windows NSIS installer release/DevVault-Setup-${PKG_VER}.exe"; exit 1; }
+            test -f "release/DevVault-Portable-${PKG_VER}.exe" || { echo "Missing Windows Portable release/DevVault-Portable-${PKG_VER}.exe"; exit 1; }
+            test -f "release/DevVault-${PKG_VER}-win-x64.zip" || { echo "Missing Windows Archive release/DevVault-${PKG_VER}-win-x64.zip"; exit 1; }
           elif [ "${{ matrix.platform }}" = "linux" ]; then
-            test -f release/DevVault-linux-x64.AppImage || { echo "Missing Linux AppImage"; exit 1; }
-            test -f release/DevVault-linux-amd64.deb -o -f release/DevVault-linux-x64.deb || { echo "Missing Linux .deb"; exit 1; }
-            test -f release/DevVault-linux-x64.tar.gz || { echo "Missing Linux tar.gz"; exit 1; }
+            test -f "release/DevVault-${PKG_VER}-linux-x64.AppImage" || { echo "Missing Linux AppImage release/DevVault-${PKG_VER}-linux-x64.AppImage"; exit 1; }
+            test -f "release/DevVault-${PKG_VER}-linux-amd64.deb" -o -f "release/DevVault-${PKG_VER}-linux-x64.deb" || { echo "Missing Linux .deb"; exit 1; }
+            test -f "release/DevVault-${PKG_VER}-linux-x64.tar.gz" || { echo "Missing Linux tar.gz release/DevVault-${PKG_VER}-linux-x64.tar.gz"; exit 1; }
           fi
 
       - name: Upload Build Artifacts
@@ -166,7 +186,19 @@ jobs:
         with:
           tag_name: ${{ steps.release_info.outputs.tag }}
           name: DevVault ${{ steps.release_info.outputs.tag }}
-          files: |
+          draft: ${{ github.event.inputs.draft || false }}
+          prerelease: ${{ github.event.inputs.prerelease || false }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Release Assets Sequentially
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.release_info.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          ASSETS=(
             release-artifacts/*.exe
             release-artifacts/*.AppImage
             release-artifacts/*.deb
@@ -174,15 +206,22 @@ jobs:
             release-artifacts/*.zip
             release-artifacts/*.blockmap
             release-artifacts/latest*.yml
-            release-artifacts/**/*.exe
-            release-artifacts/**/*.AppImage
-            release-artifacts/**/*.deb
-            release-artifacts/**/*.tar.gz
-            release-artifacts/**/*.zip
-            release-artifacts/**/*.blockmap
-            release-artifacts/**/latest*.yml
-          draft: ${{ github.event.inputs.draft || false }}
-          prerelease: ${{ github.event.inputs.prerelease || false }}
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          )
+          if [ ${#ASSETS[@]} -eq 0 ]; then
+            echo "No release assets found to upload."
+            exit 1
+          fi
+          for file in "${ASSETS[@]}"; do
+            echo "Uploading $file to release $RELEASE_TAG..."
+            for attempt in 1 2 3; do
+              if gh release upload "$RELEASE_TAG" "$file" --clobber; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "Failed to upload $file after 3 attempts"
+                exit 1
+              fi
+              echo "Retrying $file upload in 3s..."
+              sleep 3
+            done
+          done

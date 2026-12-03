@@ -150,26 +150,36 @@ for (const requiredSize of [16, 32, 48, 256]) {
 const mainMjsContent = fs.readFileSync(path.join(rootDir, 'electron', 'main.mjs'), 'utf8');
 assert.ok(mainMjsContent.includes("'icon.ico'"), 'electron/main.mjs must select icon.ico on win32');
 
-// Validate deterministic CI artifact names & GitHub Actions release verification
-assert.strictEqual(nsis.artifactName, '${productName}-Setup.${ext}', 'NSIS installer artifactName must be DevVault-Setup.exe');
-assert.strictEqual(pkg.build?.portable?.artifactName, '${productName}-Portable.${ext}', 'Portable artifactName must be DevVault-Portable.exe');
-assert.strictEqual(pkg.build?.win?.artifactName, '${productName}-win-${arch}.${ext}', 'Win zip artifactName must be DevVault-win-x64.zip');
-assert.strictEqual(pkg.build?.linux?.artifactName, '${productName}-linux-x64.${ext}', 'Linux artifactName must be DevVault-linux-x64.<ext>');
-assert.strictEqual(pkg.build?.deb?.artifactName, '${productName}-linux-amd64.${ext}', 'Linux deb artifactName must be DevVault-linux-amd64.deb');
+// Validate version consistency & versioned artifactName templates
+const appJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'app.json'), 'utf8'));
+assert.strictEqual(pkg.version, appJson.expo?.version, 'package.json version must match app.json expo.version');
+assert.notStrictEqual(pkg.version, '1.0.0', 'package.json version must be updated from placeholder 1.0.0');
+
+assert.strictEqual(nsis.artifactName, '${productName}-Setup-${version}.${ext}', 'NSIS installer artifactName must include ${version}');
+assert.strictEqual(pkg.build?.portable?.artifactName, '${productName}-Portable-${version}.${ext}', 'Portable artifactName must include ${version}');
+assert.strictEqual(pkg.build?.win?.artifactName, '${productName}-${version}-win-${arch}.${ext}', 'Win zip artifactName must include ${version}');
+assert.strictEqual(pkg.build?.linux?.artifactName, '${productName}-${version}-linux-x64.${ext}', 'Linux artifactName must include ${version}');
+assert.strictEqual(pkg.build?.deb?.artifactName, '${productName}-${version}-linux-amd64.${ext}', 'Linux deb artifactName must include ${version}');
 
 assert.ok(
-  workflowContent.includes('release/DevVault-Setup.exe') && workflowContent.includes('--publish never'),
-  'release.yml must build Windows NSIS installer with --publish never and verify release/DevVault-Setup.exe'
+  workflowContent.includes('DevVault-Setup-${PKG_VER}.exe') &&
+    workflowContent.includes('--publish never') &&
+    workflowContent.includes('shell: bash'),
+  'release.yml must build Windows NSIS installer via bash with --publish never and verify versioned DevVault-Setup-${PKG_VER}.exe'
 );
 assert.ok(
   workflowContent.includes('if-no-files-found: error'),
   'release.yml must error if expected release binaries are missing'
 );
+assert.ok(
+  workflowContent.includes('gh release upload') && !workflowContent.includes('release-artifacts/**/*.exe'),
+  'release.yml must upload release assets sequentially via gh release upload without duplicate recursive globs'
+);
 
 const readmeContent = fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8');
 assert.ok(
-  readmeContent.includes('https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe'),
-  'README.md must link directly to DevVault-Setup.exe Windows installer'
+  readmeContent.includes(`https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup-${pkg.version}.exe`),
+  `README.md must link directly to DevVault-Setup-${pkg.version}.exe Windows installer`
 );
 
 console.log('✔ Test 3 Passed: Windows NSIS installer options, shortcuts, GitHub CI build checks, and icons verified.');

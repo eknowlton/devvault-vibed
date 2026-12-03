@@ -1,7 +1,7 @@
 {
   "name": "devvault",
   "productName": "DevVault",
-  "version": "1.0.0",
+  "version": "1.0.11",
   "description": "DevVault: Developer CLI & Code Notebook with Embedded API Server",
   "author": "Ethan Knowlton <eknowlton@gmail.com>",
   "license": "MIT",
@@ -72,7 +72,7 @@
         "zip"
       ],
       "icon": "assets/icon.ico",
-      "artifactName": "${productName}-win-${arch}.${ext}"
+      "artifactName": "${productName}-${version}-win-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -89,10 +89,10 @@
       "uninstallDisplayName": "DevVault",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "${productName}-Setup.${ext}"
+      "artifactName": "${productName}-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "${productName}-Portable.${ext}"
+      "artifactName": "${productName}-Portable-${version}.${ext}"
     },
     "linux": {
       "target": [
@@ -103,10 +103,10 @@
       "category": "Development",
       "icon": "assets/icon.png",
       "synopsis": "Developer CLI & Code Notebook with Embedded API Server",
-      "artifactName": "${productName}-linux-x64.${ext}"
+      "artifactName": "${productName}-${version}-linux-x64.${ext}"
     },
     "deb": {
-      "artifactName": "${productName}-linux-amd64.${ext}"
+      "artifactName": "${productName}-${version}-linux-amd64.${ext}"
     },
     "mac": {
       "target": [
