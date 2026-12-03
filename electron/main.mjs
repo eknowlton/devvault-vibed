@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell, Menu, nativeTheme } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, Menu, nativeTheme, protocol } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,30 @@ import {
   stopApiServer,
   getApiServerStatus,
 } from '../server/apiServer.mjs';
+import {
+  APP_PROTOCOL,
+  APP_ENTRY_URL,
+  createAppProtocolHandler,
+} from './bundleProtocol.mjs';
+
+// Register app:// as a standard secure scheme before app.ready so root-relative
+// Expo bundle URLs (/_expo/..., /assets/...) and localStorage work cleanly on all OSes.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: APP_PROTOCOL,
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+    },
+  },
+]);
+
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.01a.devvault');
+}
 
 // Force dark mode for OS window decorations, system dialogs, and caption controls
 nativeTheme.themeSource = 'dark';
@@ -17,7 +41,8 @@ Menu.setApplicationMenu(null);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DIST_INDEX = path.join(__dirname, '..', 'dist', 'index.html');
+const DIST_DIR = path.join(__dirname, '..', 'dist');
+const DIST_INDEX = path.join(DIST_DIR, 'index.html');
 
 let mainWindow = null;
 
@@ -95,9 +120,6 @@ function saveServerConfig(cfg) {
 }
 
 async function createWindow() {
-  const isMac = process.platform === 'darwin';
-  const isWindows = process.platform === 'win32';
-
   const windowOptions = {
     width: 1280,
     height: 840,
@@ -134,8 +156,18 @@ async function createWindow() {
 
   // Handle external links
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+      shell.openExternal(url);
+    }
     return { action: 'deny' };
+  });
+
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
+    console.error(`[Electron] Failed to load (${errorCode}): ${errorDescription} [${validatedURL}]`);
+  });
+
+  mainWindow.webContents.on('preload-error', (_event, preloadPath, err) => {
+    console.error(`[Electron] Preload error (${preloadPath}):`, err);
   });
 
   const devUrl = process.env.DEVVAULT_DEV_URL || (process.argv.includes('--dev') ? 'http://localhost:8081' : null);
@@ -144,11 +176,20 @@ async function createWindow() {
     console.log(`[Electron] Loading development URL: ${devUrl}`);
     await mainWindow.loadURL(devUrl);
   } else if (fs.existsSync(DIST_INDEX)) {
-    console.log(`[Electron] Loading production bundle: ${DIST_INDEX}`);
-    await mainWindow.loadFile(DIST_INDEX);
+    console.log(`[Electron] Loading production bundle via ${APP_ENTRY_URL} from ${DIST_DIR}`);
+    await mainWindow.loadURL(APP_ENTRY_URL);
   } else {
     console.warn(`[Electron] dist/index.html not found, fallback to dev server at http://localhost:8081`);
-    await mainWindow.loadURL('http://localhost:8081');
+    try {
+      await mainWindow.loadURL('http://localhost:8081');
+    } catch (err) {
+      console.error('[Electron] Unable to load dev server fallback:', err.message);
+      await mainWindow.loadURL(
+        `data:text/html;charset=utf-8,${encodeURIComponent(
+          '<html><body style="background:#0d1117;color:#c9d1d9;font-family:monospace;padding:32px;"><h2>DevVault Bundle Not Found</h2><p>Run <code>npm run build:web</code> to generate the desktop bundle.</p></body></html>'
+        )}`
+      );
+    }
   }
 
   mainWindow.on('maximize', () => {
@@ -314,6 +355,7 @@ ipcMain.handle('window:setBounds', (_event, bounds) => {
 
 // Application Lifecycle
 app.whenReady().then(async () => {
+  protocol.handle(APP_PROTOCOL, createAppProtocolHandler(DIST_DIR));
   await createWindow();
 
   // Auto-start embedded API server if previously enabled in server-config.json

@@ -2,6 +2,13 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  APP_PROTOCOL,
+  APP_ENTRY_URL,
+  getMimeType,
+  resolveDistFile,
+  createAppProtocolHandler,
+} from '../electron/bundleProtocol.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -126,6 +133,75 @@ assert.ok(
   'injectGlobalWebStyles.ts must style data-resize-handle'
 );
 
-console.log('✔ Test 5 Passed: Global styles & preload enforce drag regions, no-drag buttons, and pointer cursor.\n');
+console.log('✔ Test 5 Passed: Global styles & preload enforce drag regions, no-drag buttons, and pointer cursor.');
+
+// 6. Validate custom app:// bundle protocol (prevents blank window on Windows/Linux release file:// builds)
+assert.ok(
+  mainContent.includes('protocol.registerSchemesAsPrivileged'),
+  'main.mjs must register app:// scheme as privileged before app ready'
+);
+assert.ok(
+  mainContent.includes('protocol.handle(APP_PROTOCOL'),
+  'main.mjs must register protocol.handle for packaged dist/ bundle'
+);
+assert.ok(
+  mainContent.includes('mainWindow.loadURL(APP_ENTRY_URL)') && !mainContent.includes('mainWindow.loadFile(DIST_INDEX)'),
+  'main.mjs must load packaged bundle via APP_ENTRY_URL (app://devvault/) instead of file://'
+);
+
+const distDir = path.join(rootDir, 'dist');
+if (fs.existsSync(path.join(distDir, 'index.html'))) {
+  const indexResolved = resolveDistFile(APP_ENTRY_URL, distDir);
+  assert.strictEqual(indexResolved, path.resolve(distDir, 'index.html'), 'app://devvault/ must resolve to dist/index.html');
+
+  const html = fs.readFileSync(indexResolved, 'utf8');
+  const scriptMatch = html.match(/src="(\/_expo\/[^"]+)"/);
+  assert.ok(scriptMatch, 'dist/index.html should contain /_expo/ script tag');
+  const scriptResolved = resolveDistFile(`${APP_PROTOCOL}://devvault${scriptMatch[1]}`, distDir);
+  assert.ok(scriptResolved && fs.existsSync(scriptResolved), 'Root-relative /_expo script must resolve inside dist/');
+
+  const handler = createAppProtocolHandler(distDir);
+  const res = await handler({ url: `${APP_PROTOCOL}://devvault${scriptMatch[1]}`, method: 'GET' });
+  assert.strictEqual(res.status, 200, 'Protocol handler should return 200 for exported JS bundle');
+  assert.ok(res.headers.get('content-type')?.includes('javascript'), 'JS bundle response must have javascript MIME type');
+
+  const notFoundRes = await handler({ url: `${APP_PROTOCOL}://devvault/_expo/missing-asset.js`, method: 'GET' });
+  assert.strictEqual(notFoundRes.status, 404, 'Missing static asset should return 404');
+}
+
+// Verify Windows-style ASAR distRoot resolution + path traversal rejection
+const mockWinDist = 'C:\\Program Files\\DevVault\\resources\\app.asar\\dist';
+const mockWinFiles = new Set([
+  'C:\\Program Files\\DevVault\\resources\\app.asar\\dist\\index.html',
+  'C:\\Program Files\\DevVault\\resources\\app.asar\\dist\\_expo\\static\\js\\web\\index-win.js',
+  'C:\\Program Files\\DevVault\\resources\\app.asar\\dist\\assets\\node_modules\\@expo\\vector-icons\\Ionicons.ttf',
+]);
+const mockWinFs = {
+  existsSync: (p) => mockWinFiles.has(p),
+  statSync: (p) => ({ isFile: () => mockWinFiles.has(p) }),
+};
+assert.strictEqual(
+  resolveDistFile('app://devvault/', mockWinDist, mockWinFs),
+  'C:\\Program Files\\DevVault\\resources\\app.asar\\dist\\index.html',
+  'Windows app://devvault/ must resolve to ASAR dist\\index.html'
+);
+assert.strictEqual(
+  resolveDistFile('app://devvault/_expo/static/js/web/index-win.js', mockWinDist, mockWinFs),
+  'C:\\Program Files\\DevVault\\resources\\app.asar\\dist\\_expo\\static\\js\\web\\index-win.js',
+  'Windows root-relative /_expo path must resolve inside ASAR dist'
+);
+assert.strictEqual(
+  resolveDistFile('app://devvault/assets/node_modules/%40expo/vector-icons/Ionicons.ttf', mockWinDist, mockWinFs),
+  'C:\\Program Files\\DevVault\\resources\\app.asar\\dist\\assets\\node_modules\\@expo\\vector-icons\\Ionicons.ttf',
+  'Windows encoded %40 asset URL must decode and resolve inside ASAR dist'
+);
+assert.strictEqual(
+  resolveDistFile('app://devvault/../../package.json', mockWinDist, mockWinFs),
+  null,
+  'Path traversal outside dist directory must be blocked'
+);
+assert.strictEqual(getMimeType('font.ttf'), 'font/ttf');
+
+console.log('✔ Test 6 Passed: Custom app:// bundle protocol resolves root-relative Expo assets cleanly on Windows & Linux.\n');
 
 console.log('All Electron Frameless Window & In-App Manipulation Controls tests passed successfully!\n');
