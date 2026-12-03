@@ -106,6 +106,12 @@ assert.ok(
   landingPageContent.includes('DevVault-${version}-linux-x64.AppImage'),
   'landing/src/app/page.tsx must build fallback Linux AppImage URL matching versioned release artifact'
 );
-console.log('✔ landing/src/app/page.tsx includes GitHub Releases and dynamic/versioned Windows & Linux installer links');
+assert.ok(
+  landingPageContent.includes('id="faq"') &&
+    landingPageContent.toLowerCase().includes('more info') &&
+    landingPageContent.toLowerCase().includes('run anyway'),
+  'landing/src/app/page.tsx must include an FAQ explaining the unsigned Windows warning ("More info" and "Run anyway")'
+);
+console.log('✔ landing/src/app/page.tsx includes GitHub Releases, dynamic/versioned Windows & Linux installer links, and FAQ');
 
 console.log('All Landing & Cloudflare Pages configuration checks passed successfully!');

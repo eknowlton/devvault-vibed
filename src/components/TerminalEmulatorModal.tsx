@@ -19,6 +19,12 @@ import {
   formatMarkdownTerminal,
   generateSvgTerminalCard,
 } from '../utils/terminalCardFormatter';
+import {
+  MEDIA_EXPORT_FORMATS,
+  type MediaExportFormat,
+  exportSvgAsRasterDownload,
+  exportTerminalWebmDownload,
+} from '../utils/socialMediaExporter';
 
 interface TerminalEmulatorModalProps {
   visible: boolean;
@@ -106,6 +112,7 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
   const [cursorVisible, setCursorVisible] = useState(true);
   const [copiedNotification, setCopiedNotification] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<MediaExportFormat | null>(null);
 
   // Sync state when snippet changes
   useEffect(() => {
@@ -269,9 +276,17 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
     Linking.openURL(url).catch(() => {});
   };
 
-  const handleDownloadSvg = () => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      const svg = generateSvgTerminalCard({
+  const handleExportMedia = async (format: MediaExportFormat) => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      await handleCopyAscii();
+      return;
+    }
+
+    if (exportingFormat) return;
+    setExportingFormat(format);
+
+    try {
+      const baseOptions = {
         title: `${username}@${hostname}: ${cwd} (zsh)`,
         prompt,
         username,
@@ -284,19 +299,22 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
         exitCode,
         theme,
         comment,
-      });
-      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${snippet.id || 'devvault-terminal'}.svg`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      showToast('SVG Terminal Card Downloaded!');
-    } else {
-      handleCopyAscii();
+      };
+      const baseName = snippet.id || 'devvault-terminal';
+
+      if (format === 'webm') {
+        showToast('Recording WEBM terminal animation...');
+        await exportTerminalWebmDownload({ ...baseOptions, speed }, baseName);
+        showToast('WEBM Terminal Video Downloaded!');
+      } else {
+        const svg = generateSvgTerminalCard(baseOptions);
+        await exportSvgAsRasterDownload(svg, baseName, format);
+        showToast(`${format.toUpperCase()} Terminal Card Downloaded!`);
+      }
+    } catch (err: any) {
+      showToast(err?.message || `Failed to export ${format.toUpperCase()}`);
+    } finally {
+      setExportingFormat(null);
     }
   };
 
@@ -558,7 +576,31 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
 
                 {/* Quick Social Actions Bar */}
                 <View style={styles.quickShareStrip}>
-                  <Text style={styles.quickShareLabel}>QUICK EXPORT:</Text>
+                  <Text style={styles.quickShareLabel}>EXPORT:</Text>
+                  {Platform.OS === 'web' &&
+                    MEDIA_EXPORT_FORMATS.map((spec) => {
+                      const isBusy = exportingFormat === spec.format;
+                      return (
+                        <TouchableOpacity
+                          key={spec.format}
+                          style={[
+                            styles.quickActionPill,
+                            spec.format === 'webm' && { borderColor: 'rgba(210, 168, 255, 0.45)' },
+                          ]}
+                          onPress={() => handleExportMedia(spec.format)}
+                          disabled={Boolean(exportingFormat)}
+                        >
+                          <Ionicons
+                            name={spec.format === 'webm' ? 'videocam-outline' : 'image-outline'}
+                            size={13}
+                            color={spec.format === 'webm' ? colors.accentPurple : colors.primary}
+                          />
+                          <Text style={styles.quickActionPillText}>
+                            {isBusy ? `${spec.label}...` : spec.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
                   <TouchableOpacity style={styles.quickActionPill} onPress={handleCopyAscii}>
                     <Ionicons name="copy-outline" size={13} color={colors.textPrimary} />
                     <Text style={styles.quickActionPillText}>Copy ASCII Box</Text>
@@ -571,12 +613,6 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
                     <Ionicons name="logo-twitter" size={13} color="#1da1f2" />
                     <Text style={styles.quickActionPillText}>Post to X</Text>
                   </TouchableOpacity>
-                  {Platform.OS === 'web' && (
-                    <TouchableOpacity style={styles.quickActionPill} onPress={handleDownloadSvg}>
-                      <Ionicons name="download-outline" size={13} color={colors.accentPurple} />
-                      <Text style={styles.quickActionPillText}>SVG Image</Text>
-                    </TouchableOpacity>
-                  )}
                 </View>
               </View>
             )}
@@ -961,7 +997,7 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
                     </TouchableOpacity>
                   </View>
 
-                  {/* Option 5: SVG Card Download (Web) */}
+                  {/* Option 5: Media Image & Video Export (Web) */}
                   {Platform.OS === 'web' && (
                     <View style={styles.shareOptionCard}>
                       <View style={styles.shareOptionHeader}>
@@ -969,21 +1005,36 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
                           <Ionicons name="image-outline" size={18} color={colors.accentPurple} />
                         </View>
                         <View style={{ flex: 1 }}>
-                          <Text style={styles.shareOptionTitle}>Vector SVG Image</Text>
+                          <Text style={styles.shareOptionTitle}>Download Image or WEBM Video</Text>
                           <Text style={styles.shareOptionDesc}>
-                            Download high-res vector graphics card with window controls and glow.
+                            Export high-resolution PNG, JPEG, or WEBP snapshots, or record an animated WEBM video of the live terminal emulation.
                           </Text>
                         </View>
                       </View>
-                      <TouchableOpacity
-                        style={[styles.shareActionBtn, { borderColor: colors.accentPurple }]}
-                        onPress={handleDownloadSvg}
-                      >
-                        <Ionicons name="download-outline" size={15} color={colors.accentPurple} />
-                        <Text style={[styles.shareActionBtnText, { color: colors.accentPurple }]}>
-                          Download SVG Image
-                        </Text>
-                      </TouchableOpacity>
+                      <View style={styles.exportFormatRow}>
+                        {MEDIA_EXPORT_FORMATS.map((spec) => {
+                          const isBusy = exportingFormat === spec.format;
+                          const isVideo = spec.format === 'webm';
+                          const tint = isVideo ? colors.accentPurple : colors.primary;
+                          return (
+                            <TouchableOpacity
+                              key={spec.format}
+                              style={[styles.exportFormatBtn, { borderColor: tint }]}
+                              onPress={() => handleExportMedia(spec.format)}
+                              disabled={Boolean(exportingFormat)}
+                            >
+                              <Ionicons
+                                name={isVideo ? 'videocam-outline' : 'download-outline'}
+                                size={15}
+                                color={tint}
+                              />
+                              <Text style={[styles.shareActionBtnText, { color: tint }]}>
+                                {isBusy ? `Exporting ${spec.label}...` : `${spec.label}${isVideo ? ' Video' : ''}`}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
                     </View>
                   )}
                 </View>
@@ -1562,6 +1613,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     paddingVertical: 8,
+    borderRadius: 6,
+  },
+  exportFormatRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  exportFormatBtn: {
+    flex: 1,
+    minWidth: 110,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
     borderRadius: 6,
   },
   shareActionBtnText: {

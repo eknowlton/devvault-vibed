@@ -204,6 +204,9 @@ export default function LandingPage() {
             <a href="#downloads" className="hover:text-emerald-400 transition">
               Downloads
             </a>
+            <a href="#faq" className="hover:text-emerald-400 transition">
+              FAQ
+            </a>
             <a
               href="https://github.com/eknowlton/devvault-vibed/releases"
               target="_blank"
@@ -1057,6 +1060,13 @@ export default function LandingPage() {
               <Download className="w-4 h-4" />
               <span>Download Windows Installer (.exe)</span>
             </a>
+            <p className="mt-3 text-[11px] text-slate-500 text-center">
+              Unsigned binary — if SmartScreen warns, see{" "}
+              <a href="#faq" className="text-cyan-400 hover:underline">
+                FAQ
+              </a>
+              .
+            </p>
           </div>
 
           {/* macOS Card */}
@@ -1093,6 +1103,91 @@ export default function LandingPage() {
               <span>View Releases &amp; Source</span>
               <ExternalLink className="w-4 h-4 text-slate-400" />
             </a>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ Section */}
+      <section id="faq" className="py-20 border-t border-slate-800/80 bg-[#080b12]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs font-mono mb-4">
+              <Shield className="w-3.5 h-3.5 text-amber-400" />
+              <span>Frequently Asked Questions</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Installation &amp; Security FAQ
+            </h2>
+            <p className="mt-3 text-slate-400 text-sm sm:text-base">
+              Quick answers on Windows SmartScreen warnings, shortcuts, and offline privacy.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {/* SmartScreen Unsigned Binary FAQ */}
+            <div className="p-6 rounded-2xl border border-amber-500/35 bg-[#0a0e18] glow-border">
+              <div className="flex items-start space-x-3">
+                <Shield className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-white">
+                    Why does Windows warn me before running the installer or app?
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+                    DevVault desktop releases are currently <strong className="text-white">not code-signed</strong> with a commercial Windows Authenticode certificate. Because the executable is unsigned, Windows Defender SmartScreen may display a <span className="font-mono text-amber-300">&quot;Windows protected your PC&quot;</span> prompt.
+                  </p>
+                  <div className="mt-4 p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs sm:text-sm text-slate-300 font-mono space-y-1.5">
+                    <div>
+                      <span className="text-emerald-400 font-bold">1.</span> Click <span className="px-1.5 py-0.5 rounded bg-slate-800 text-white border border-slate-700">&quot;More info&quot;</span> in the Windows warning dialog.
+                    </div>
+                    <div>
+                      <span className="text-emerald-400 font-bold">2.</span> Click <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">&quot;Run anyway&quot;</span> to launch the DevVault installer or portable app.
+                    </div>
+                  </div>
+                  <p className="mt-3 text-xs text-slate-400">
+                    All binaries are built transparently via GitHub Actions from public source code — you can inspect every release workflow in our{" "}
+                    <a
+                      href="https://github.com/eknowlton/devvault-vibed/blob/master/.github/workflows/release.yml"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-cyan-400 hover:underline"
+                    >
+                      GitHub repository
+                    </a>
+                    .
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Windows Installer Shortcuts FAQ */}
+            <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0e18]">
+              <h3 className="text-base sm:text-lg font-bold text-white">
+                Does the Windows Installer create Start Menu and Desktop shortcuts?
+              </h3>
+              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+                Yes. Running the NSIS installer (<code className="font-mono text-cyan-300">{releaseDownloads.winSetup.name}</code>) opens a setup wizard where you can choose per-user or all-users installation, pick a custom install folder, and automatically add shortcuts to your Desktop and Start Menu under <code className="font-mono text-slate-300">DevVault</code>.
+              </p>
+            </div>
+
+            {/* Offline Privacy FAQ */}
+            <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0e18]">
+              <h3 className="text-base sm:text-lg font-bold text-white">
+                Is DevVault completely offline? Does it send any telemetry?
+              </h3>
+              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+                100% offline-first with zero telemetry or cloud accounts. Your commands, code snippets, and environment variables stay strictly on your local machine. The embedded REST API server stays off by default until you explicitly enable it inside the app.
+              </p>
+            </div>
+
+            {/* Linux Installation FAQ */}
+            <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0e18]">
+              <h3 className="text-base sm:text-lg font-bold text-white">
+                How do I install and launch DevVault on Linux?
+              </h3>
+              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+                For Debian/Ubuntu, install the <code className="font-mono text-emerald-300">.deb</code> package via <code className="font-mono text-slate-300">sudo apt install ./{releaseDownloads.linuxDeb.name}</code>. For any distro, mark the AppImage executable (<code className="font-mono text-slate-300">chmod +x {releaseDownloads.linuxAppImage.name}</code>) and run it directly.
+              </p>
+            </div>
           </div>
         </div>
       </section>

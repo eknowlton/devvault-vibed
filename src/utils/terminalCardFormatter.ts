@@ -114,16 +114,17 @@ export function formatMarkdownTerminal(options: TerminalCardOptions): string {
       : '';
   const commentLines = extractCommentLines(options.comment);
   const commentBlock = commentLines.length > 0 ? commentLines.join('\n') + '\n' : '';
+  const output = options.output.trim();
+  const body = `${hostInfo}${commentBlock}${prompt} ${options.command.trim()}`;
+  const fence = body.includes('```') || output.includes('```') ? '````' : '```';
 
-  return [
-    '```bash',
-    `${hostInfo}${commentBlock}${prompt} ${options.command}`,
-    '',
-    options.output.trim(),
-    '',
-    `# [✔ ${exitStatus} • ⚡ ${duration} • DevVault]`,
-    '```',
-  ].join('\n');
+  const lines = [`${fence}bash`, body];
+  if (output) {
+    lines.push('', output);
+  }
+  lines.push('', `# [✔ ${exitStatus} • ⚡ ${duration} • DevVault]`, fence);
+
+  return lines.join('\n');
 }
 
 /**

@@ -454,20 +454,16 @@ export function formatAsciiCodeCard(options: CodeCardOptions): string {
  * Formats a clean Markdown code block ready for blogs, documentation, and GitHub.
  */
 export function formatMarkdownCodeCard(options: CodeCardOptions): string {
-  const language = options.language || 'typescript';
+  const language = (options.language || 'typescript').trim().toLowerCase();
   const filename = options.filename || getDefaultFilename(options.title, language);
-  const desc = options.description ? `\n# 💡 ${options.description}` : '';
+  const code = options.code.replace(/\r\n/g, '\n').trim();
+  const fence = code.includes('```') ? '````' : '```';
 
-  return [
-    `# 📄 ${options.title} (${filename})`,
-    desc,
-    '',
-    `\`\`\`${language}`,
-    options.code.trim(),
-    '```',
-    '',
-    `*Shared via DevVault IDE*`,
-  ]
-    .filter((line) => line !== undefined)
-    .join('\n');
+  const lines = [`### 📄 ${options.title} (${filename})`];
+  if (options.description?.trim()) {
+    lines.push(`> 💡 ${options.description.trim()}`);
+  }
+  lines.push('', `${fence}${language}`, code, fence, '', '*Shared via DevVault IDE*');
+
+  return lines.join('\n');
 }

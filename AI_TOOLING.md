@@ -28,7 +28,7 @@ HOME=/tmp npx expo lint
 | Task / Goal | Recommended Command | Notes |
 | :--- | :--- | :--- |
 | **Typecheck** | `npm run typecheck` | Runs `tsc --noEmit`. Must pass with 0 errors. |
-| **Run Unit Tests** | `npm test` | Runs `node tests/runAllTests.mjs` across all 13 test suites. |
+| **Run Unit Tests** | `npm test` | Runs `node tests/runAllTests.mjs` across all 14 test suites. |
 | **Full Verification** | `npm run test:all` | **MANDATORY** before declaring any task complete (`typecheck && test`). |
 | **Lint Codebase** | `HOME=/tmp npm run lint` | Runs `expo lint` (`eslint`). |
 | **Web Production Export** | `HOME=/tmp npm run build:web` | Exports static bundle to `dist/` via `expo export --platform web`. |

@@ -24,6 +24,12 @@ import {
   IdeTheme,
 } from '../utils/codeSnippetCardFormatter';
 import { SyntaxCodeBlock } from './SyntaxCodeBlock';
+import {
+  MEDIA_EXPORT_FORMATS,
+  type MediaExportFormat,
+  exportSvgAsRasterDownload,
+  exportSvgAsWebmDownload,
+} from '../utils/socialMediaExporter';
 
 interface CodeSnippetCardModalProps {
   visible: boolean;
@@ -49,6 +55,7 @@ const CodeSnippetCardContent: React.FC<CodeSnippetCardContentProps> = ({
   const [showLineNumbers, setShowLineNumbers] = useState(true);
   const [showBackdrop, setShowBackdrop] = useState(true);
   const [copiedNotification, setCopiedNotification] = useState<string | null>(null);
+  const [exportingFormat, setExportingFormat] = useState<MediaExportFormat | null>(null);
 
   // Initialize state when snippet opens
   useEffect(() => {
@@ -93,22 +100,30 @@ const CodeSnippetCardContent: React.FC<CodeSnippetCardContentProps> = ({
     if (ok) showToast('SVG XML Code Copied to Clipboard!');
   };
 
-  const handleDownloadSvg = () => {
-    const svg = generateSvgCodeCard(getCardOptions());
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      const downloadName = (filename.trim() || snippet.title.replace(/\s+/g, '-').toLowerCase()) + '.svg';
-      link.download = downloadName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      showToast('SVG Code Card Downloaded!');
-    } else {
-      handleCopyAscii();
+  const handleExportMedia = async (format: MediaExportFormat) => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      await handleCopyAscii();
+      return;
+    }
+
+    if (exportingFormat) return;
+    setExportingFormat(format);
+
+    try {
+      const svg = generateSvgCodeCard(getCardOptions());
+      const baseName = filename.trim() || snippet.title.replace(/\s+/g, '-').toLowerCase();
+      if (format === 'webm') {
+        showToast('Recording WEBM video...');
+        await exportSvgAsWebmDownload(svg, baseName, 2000, currentThemeConfig.canvasBg);
+        showToast('WEBM Code Card Video Downloaded!');
+      } else {
+        await exportSvgAsRasterDownload(svg, baseName, format, currentThemeConfig.canvasBg);
+        showToast(`${format.toUpperCase()} Code Card Downloaded!`);
+      }
+    } catch (err: any) {
+      showToast(err?.message || `Failed to export ${format.toUpperCase()}`);
+    } finally {
+      setExportingFormat(null);
     }
   };
 
@@ -324,13 +339,31 @@ const CodeSnippetCardContent: React.FC<CodeSnippetCardContentProps> = ({
 
                 {/* Quick Export Actions Strip */}
                 <View style={styles.quickExportStrip}>
-                  <Text style={styles.quickExportLabel}>QUICK EXPORT:</Text>
-                  {Platform.OS === 'web' && (
-                    <TouchableOpacity style={styles.quickActionPill} onPress={handleDownloadSvg}>
-                      <Ionicons name="download-outline" size={13} color={colors.accentPurple} />
-                      <Text style={styles.quickActionPillText}>SVG Image</Text>
-                    </TouchableOpacity>
-                  )}
+                  <Text style={styles.quickExportLabel}>EXPORT:</Text>
+                  {Platform.OS === 'web' &&
+                    MEDIA_EXPORT_FORMATS.map((spec) => {
+                      const isBusy = exportingFormat === spec.format;
+                      return (
+                        <TouchableOpacity
+                          key={spec.format}
+                          style={[
+                            styles.quickActionPill,
+                            spec.format === 'webm' && { borderColor: 'rgba(210, 168, 255, 0.45)' },
+                          ]}
+                          onPress={() => handleExportMedia(spec.format)}
+                          disabled={Boolean(exportingFormat)}
+                        >
+                          <Ionicons
+                            name={spec.format === 'webm' ? 'videocam-outline' : 'image-outline'}
+                            size={13}
+                            color={spec.format === 'webm' ? colors.accentPurple : colors.primary}
+                          />
+                          <Text style={styles.quickActionPillText}>
+                            {isBusy ? `${spec.label}...` : spec.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
                   <TouchableOpacity style={styles.quickActionPill} onPress={handleCopyAscii}>
                     <Ionicons name="copy-outline" size={13} color={colors.textPrimary} />
                     <Text style={styles.quickActionPillText}>ASCII Frame</Text>
@@ -480,11 +513,11 @@ const CodeSnippetCardContent: React.FC<CodeSnippetCardContentProps> = ({
               <View style={styles.tabContent}>
                 <Text style={styles.shareHeading}>Export Code Snippet Card</Text>
                 <Text style={styles.shareSubtitle}>
-                  Share high-resolution vector images or formatted text code blocks across social media and developer tools.
+                  Download high-resolution PNG, JPEG, or WEBP images, WEBM video clips, or formatted text code blocks across social media and developer tools.
                 </Text>
 
                 <View style={styles.shareCardsGrid}>
-                  {/* SVG Download (Web) */}
+                  {/* Image & Video Download (Web) */}
                   {Platform.OS === 'web' && (
                     <View style={styles.shareOptionCard}>
                       <View style={styles.shareOptionHeader}>
@@ -492,25 +525,40 @@ const CodeSnippetCardContent: React.FC<CodeSnippetCardContentProps> = ({
                           <Ionicons name="image-outline" size={18} color={colors.accentPurple} />
                         </View>
                         <View style={{ flex: 1 }}>
-                          <Text style={styles.shareOptionTitle}>Vector SVG Image</Text>
+                          <Text style={styles.shareOptionTitle}>Download Image or WEBM Video</Text>
                           <Text style={styles.shareOptionDesc}>
-                            Download high-res vector graphics card with syntax highlighting, IDE tabs, and drop shadow.
+                            Export high-res PNG, JPEG, WEBP graphics or a WEBM video clip with syntax highlighting, IDE tabs, and drop shadow.
                           </Text>
                         </View>
                       </View>
-                      <View style={styles.btnRow}>
-                        <TouchableOpacity
-                          style={[styles.shareActionBtn, { borderColor: colors.accentPurple }]}
-                          onPress={handleDownloadSvg}
-                        >
-                          <Ionicons name="download-outline" size={15} color={colors.accentPurple} />
-                          <Text style={[styles.shareActionBtnText, { color: colors.accentPurple }]}>
-                            Download SVG Image
+                      <View style={styles.exportFormatRow}>
+                        {MEDIA_EXPORT_FORMATS.map((spec) => {
+                          const isBusy = exportingFormat === spec.format;
+                          const isVideo = spec.format === 'webm';
+                          const tint = isVideo ? colors.accentPurple : colors.primary;
+                          return (
+                            <TouchableOpacity
+                              key={spec.format}
+                              style={[styles.exportFormatBtn, { borderColor: tint }]}
+                              onPress={() => handleExportMedia(spec.format)}
+                              disabled={Boolean(exportingFormat)}
+                            >
+                              <Ionicons
+                                name={isVideo ? 'videocam-outline' : 'download-outline'}
+                                size={15}
+                                color={tint}
+                              />
+                              <Text style={[styles.shareActionBtnText, { color: tint }]}>
+                                {isBusy ? `Exporting ${spec.label}...` : `${spec.label}${isVideo ? ' Video' : ''}`}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                        <TouchableOpacity style={styles.exportFormatBtn} onPress={handleCopySvgCode}>
+                          <Ionicons name="copy-outline" size={15} color={colors.textSecondary} />
+                          <Text style={[styles.shareActionBtnText, { color: colors.textSecondary }]}>
+                            Copy XML
                           </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.shareActionBtn} onPress={handleCopySvgCode}>
-                          <Ionicons name="copy-outline" size={15} color={colors.primary} />
-                          <Text style={styles.shareActionBtnText}>Copy SVG XML</Text>
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -1059,6 +1107,25 @@ const styles = StyleSheet.create({
   btnRow: {
     flexDirection: 'row',
     gap: 10,
+  },
+  exportFormatRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  exportFormatBtn: {
+    flex: 1,
+    minWidth: 105,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: 6,
   },
   shareActionBtn: {
     flexDirection: 'row',
