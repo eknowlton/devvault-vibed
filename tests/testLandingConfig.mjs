@@ -89,6 +89,18 @@ assert.ok(
   landingPageContent.includes('>Releases<') || landingPageContent.includes('<span>Releases</span>'),
   'landing/src/app/page.tsx must display Releases navigation links'
 );
-console.log('✔ landing/src/app/page.tsx includes GitHub Releases links');
+assert.ok(
+  landingPageContent.includes('https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe'),
+  'landing/src/app/page.tsx must include direct download link to Windows NSIS installer DevVault-Setup.exe'
+);
+assert.ok(
+  landingPageContent.includes('https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable.exe'),
+  'landing/src/app/page.tsx must include direct download link to Windows Portable executable'
+);
+assert.ok(
+  landingPageContent.includes('https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.AppImage'),
+  'landing/src/app/page.tsx must include direct download link to Linux AppImage'
+);
+console.log('✔ landing/src/app/page.tsx includes GitHub Releases and direct Windows/Linux installer links');
 
 console.log('All Landing & Cloudflare Pages configuration checks passed successfully!');

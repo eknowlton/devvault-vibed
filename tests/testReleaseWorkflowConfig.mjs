@@ -108,4 +108,70 @@ for (const pattern of pkg.build?.files || []) {
 
 console.log('✔ Test 2 Passed: package.json electron-builder configuration valid for Windows & Linux packaging.');
 
+// 3. Validate Windows NSIS installer, shortcuts, and application icon assets
+const nsis = pkg.build?.nsis;
+assert.ok(nsis, 'package.json build.nsis must be configured');
+assert.strictEqual(nsis.oneClick, false, 'NSIS installer should use assisted wizard (oneClick: false)');
+assert.strictEqual(nsis.allowElevation, true, 'NSIS installer must allow elevation for per-machine installs');
+assert.strictEqual(nsis.allowToChangeInstallationDirectory, true, 'NSIS installer must allow changing install directory');
+assert.strictEqual(nsis.createDesktopShortcut, true, 'NSIS installer must create Desktop shortcut');
+assert.strictEqual(nsis.createStartMenuShortcut, true, 'NSIS installer must create Start Menu shortcut');
+assert.strictEqual(nsis.menuCategory, 'DevVault', 'NSIS installer must configure Start Menu category');
+assert.strictEqual(nsis.shortcutName, 'DevVault', 'NSIS installer must set shortcutName to DevVault');
+assert.strictEqual(pkg.build?.win?.icon, 'assets/icon.ico', 'package.json build.win.icon must reference assets/icon.ico');
+assert.strictEqual(nsis.installerIcon, 'assets/icon.ico', 'NSIS installerIcon must reference assets/icon.ico');
+assert.strictEqual(nsis.uninstallerIcon, 'assets/icon.ico', 'NSIS uninstallerIcon must reference assets/icon.ico');
+
+// Validate PNG & multi-resolution Windows ICO structure
+const pngIconPath = path.join(rootDir, 'assets', 'icon.png');
+const icoIconPath = path.join(rootDir, 'assets', 'icon.ico');
+assert.ok(fs.existsSync(pngIconPath), 'assets/icon.png must exist');
+assert.ok(fs.existsSync(icoIconPath), 'assets/icon.ico must exist');
+
+const pngBuf = fs.readFileSync(pngIconPath);
+assert.strictEqual(pngBuf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'assets/icon.png must be a valid PNG');
+assert.strictEqual(pngBuf.readUInt32BE(16), 1024, 'assets/icon.png width must be 1024');
+assert.strictEqual(pngBuf.readUInt32BE(20), 1024, 'assets/icon.png height must be 1024');
+
+const icoBuf = fs.readFileSync(icoIconPath);
+assert.strictEqual(icoBuf.readUInt16LE(0), 0, 'assets/icon.ico reserved header must be 0');
+assert.strictEqual(icoBuf.readUInt16LE(2), 1, 'assets/icon.ico type header must be 1 (ICO)');
+const icoCount = icoBuf.readUInt16LE(4);
+assert.ok(icoCount >= 5, `assets/icon.ico should include multiple DPI icon frames, got ${icoCount}`);
+const icoDims = new Set();
+for (let i = 0; i < icoCount; i++) {
+  const off = 6 + i * 16;
+  icoDims.add(icoBuf[off] || 256);
+}
+for (const requiredSize of [16, 32, 48, 256]) {
+  assert.ok(icoDims.has(requiredSize), `assets/icon.ico must include ${requiredSize}x${requiredSize} icon frame`);
+}
+
+const mainMjsContent = fs.readFileSync(path.join(rootDir, 'electron', 'main.mjs'), 'utf8');
+assert.ok(mainMjsContent.includes("'icon.ico'"), 'electron/main.mjs must select icon.ico on win32');
+
+// Validate deterministic CI artifact names & GitHub Actions release verification
+assert.strictEqual(nsis.artifactName, '${productName}-Setup.${ext}', 'NSIS installer artifactName must be DevVault-Setup.exe');
+assert.strictEqual(pkg.build?.portable?.artifactName, '${productName}-Portable.${ext}', 'Portable artifactName must be DevVault-Portable.exe');
+assert.strictEqual(pkg.build?.win?.artifactName, '${productName}-win-${arch}.${ext}', 'Win zip artifactName must be DevVault-win-x64.zip');
+assert.strictEqual(pkg.build?.linux?.artifactName, '${productName}-linux-x64.${ext}', 'Linux artifactName must be DevVault-linux-x64.<ext>');
+assert.strictEqual(pkg.build?.deb?.artifactName, '${productName}-linux-amd64.${ext}', 'Linux deb artifactName must be DevVault-linux-amd64.deb');
+
+assert.ok(
+  workflowContent.includes('release/DevVault-Setup.exe') && workflowContent.includes('--publish never'),
+  'release.yml must build Windows NSIS installer with --publish never and verify release/DevVault-Setup.exe'
+);
+assert.ok(
+  workflowContent.includes('if-no-files-found: error'),
+  'release.yml must error if expected release binaries are missing'
+);
+
+const readmeContent = fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8');
+assert.ok(
+  readmeContent.includes('https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe'),
+  'README.md must link directly to DevVault-Setup.exe Windows installer'
+);
+
+console.log('✔ Test 3 Passed: Windows NSIS installer options, shortcuts, GitHub CI build checks, and icons verified.');
+
 console.log('\nAll Release & Packaging configuration tests passed successfully!\n');

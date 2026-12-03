@@ -71,15 +71,28 @@
         "portable",
         "zip"
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon.ico",
+      "artifactName": "${productName}-win-${arch}.${ext}"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": false,
+      "selectPerMachineByDefault": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "DevVault"
+      "menuCategory": "DevVault",
+      "shortcutName": "DevVault",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "uninstallDisplayName": "DevVault",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "${productName}-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable.${ext}"
     },
     "linux": {
       "target": [
@@ -89,7 +102,11 @@
       ],
       "category": "Development",
       "icon": "assets/icon.png",
-      "synopsis": "Developer CLI & Code Notebook with Embedded API Server"
+      "synopsis": "Developer CLI & Code Notebook with Embedded API Server",
+      "artifactName": "${productName}-linux-x64.${ext}"
+    },
+    "deb": {
+      "artifactName": "${productName}-linux-amd64.${ext}"
     },
     "mac": {
       "target": [

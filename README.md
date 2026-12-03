@@ -20,9 +20,24 @@
 [![Platform](https://img.shields.io/badge/Platform-Web_•_iOS_•_Android_•_Desktop-8A2BE2?style=for-the-badge)](https://github.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
-[Features](#-key-features) • [Quick Start](#-quick-start) • [Terminal Emulator & Social Cards](#-terminal-emulation--social-sharing-cards) • [REST API Server](#-embedded-rest-api-server) • [Peer Vault Importer](#-peer-vault-importer--strict-deduplication) • [Template Parameters](#-template-parameters) • [Keyboard Shortcuts](#-keyboard-shortcuts) • [Architecture](#-project-architecture)
+[Downloads](#-downloads--installers) • [Features](#-key-features) • [Quick Start](#-quick-start) • [Terminal Emulator & Social Cards](#-terminal-emulation--social-sharing-cards) • [REST API Server](#-embedded-rest-api-server) • [Peer Vault Importer](#-peer-vault-importer--strict-deduplication) • [Template Parameters](#-template-parameters) • [Keyboard Shortcuts](#-keyboard-shortcuts) • [Architecture](#-project-architecture)
 
 </div>
+
+---
+
+## 📦 Downloads & Installers
+
+Download the latest prebuilt desktop release directly from [GitHub Releases](https://github.com/eknowlton/devvault-vibed/releases) or [dv.01a.in](https://dv.01a.in):
+
+| Platform | Package | Direct Link | Notes |
+| :--- | :--- | :--- | :--- |
+| 🪟 **Windows** | **NSIS Installer (`.exe`)** | [Download `DevVault-Setup.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe) | Full setup wizard with Desktop & Start Menu shortcuts and custom install directory |
+| 🪟 **Windows** | **Portable (`.exe`)** | [Download `DevVault-Portable.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable.exe) | Single standalone zero-install executable |
+| 🪟 **Windows** | **Unpacked Archive (`.zip`)** | [Download `DevVault-win-x64.zip`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-win-x64.zip) | Portable archive bundle |
+| 🐧 **Linux** | **AppImage** | [Download `DevVault-linux-x64.AppImage`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.AppImage) | Universal executable for Ubuntu, Fedora, Arch, etc. |
+| 🐧 **Linux** | **Debian Package (`.deb`)** | [Download `DevVault-linux-amd64.deb`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-amd64.deb) | Native Debian / Ubuntu installer |
+| 🐧 **Linux** | **Tarball (`.tar.gz`)** | [Download `DevVault-linux-x64.tar.gz`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.tar.gz) | Compressed Linux desktop distribution |
 
 ---
 
@@ -103,22 +118,21 @@ npm run android  # Android Emulator
 
 ### 4. Running Tests
 ```bash
-npm test         # Run all 9 unit & integration test suites
+npm test         # Run all 13 unit & integration test suites
 npm run test:all # Run TypeScript compilation check + test suites
 ```
 
 ### 5. Automated CI & GitHub Releases
-- **Continuous Integration (`.github/workflows/ci.yml`)**: Automatically runs typecheck (`tsc --noEmit`) and all 9 test suites on pushes and pull requests to `master`.
-- **Automated Releases (`.github/workflows/release.yml`)**: When tests pass, GitHub Actions compiles native desktop binaries across Windows, Linux, and macOS, publishing them to GitHub Repo Releases:
+- **Continuous Integration (`.github/workflows/ci.yml`)**: Automatically runs typecheck (`tsc --noEmit`) and all 13 test suites on pushes and pull requests to `master`.
+- **Automated Releases (`.github/workflows/release.yml`)**: When tests pass, GitHub Actions compiles native desktop binaries across **Windows** and **Linux**, publishing them to [GitHub Releases](https://github.com/eknowlton/devvault-vibed/releases):
   ```bash
   # Push a version tag to trigger release build & publish:
-  git tag v1.0.0
-  git push origin v1.0.0
+  git tag v1.0.5
+  git push origin v1.0.5
   ```
   Distributables attached to GitHub Releases:
-  - 🪟 **Windows**: `.exe` (NSIS installer & portable standalone)
-  - 🐧 **Linux**: `.AppImage`, `.deb`, and `.tar.gz`
-  - 🍎 **macOS**: `.dmg` and `.zip`
+  - 🪟 **Windows**: [`DevVault-Setup.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe) (NSIS installer with Start Menu & Desktop shortcuts), [`DevVault-Portable.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable.exe), and [`DevVault-win-x64.zip`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-win-x64.zip)
+  - 🐧 **Linux**: [`DevVault-linux-x64.AppImage`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.AppImage), [`DevVault-linux-amd64.deb`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-amd64.deb), and [`DevVault-linux-x64.tar.gz`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.tar.gz)
 
 ---
 

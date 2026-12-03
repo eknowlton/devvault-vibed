@@ -127,7 +127,7 @@ async function createWindow() {
     minHeight: 480,
     backgroundColor: '#0d1117',
     title: 'DevVault: CLI & Code Notebook',
-    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
+    icon: path.join(__dirname, '..', 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.mjs'),

@@ -193,11 +193,19 @@ export default function LandingPage() {
           {/* Action buttons */}
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
             <a
-              href="#downloads"
+              href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe"
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center space-x-2.5 px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-base transition shadow-[0_0_25px_rgba(16,185,129,0.35)] hover:shadow-[0_0_35px_rgba(16,185,129,0.5)]"
             >
               <Download className="w-5 h-5" />
-              <span>Download Desktop App</span>
+              <span>Windows Installer (.exe)</span>
+            </a>
+            <a
+              href="#downloads"
+              className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-semibold text-base transition hover:border-cyan-400/70"
+            >
+              <span>All OS Downloads</span>
             </a>
             <a
               href="#interactive"
@@ -846,65 +854,118 @@ export default function LandingPage() {
               <p className="text-sm text-slate-400 mb-6 leading-relaxed">
                 Universal AppImage, Debian package (.deb), and standalone tarball. Verified on Ubuntu, Fedora, Debian, and Arch Linux.
               </p>
-              <ul className="text-xs font-mono text-slate-300 space-y-2 mb-6">
-                <li className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span>DevVault-1.0.0.AppImage</span>
+              <ul className="text-xs font-mono text-slate-300 space-y-2.5 mb-6">
+                <li>
+                  <a
+                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.AppImage"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center space-x-2 hover:text-emerald-400 transition"
+                  >
+                    <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>DevVault-linux-x64.AppImage</span>
+                    <ExternalLink className="w-3 h-3 text-slate-500" />
+                  </a>
                 </li>
-                <li className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span>devvault_1.0.0_amd64.deb</span>
+                <li>
+                  <a
+                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-amd64.deb"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center space-x-2 hover:text-emerald-400 transition"
+                  >
+                    <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>DevVault-linux-amd64.deb</span>
+                    <ExternalLink className="w-3 h-3 text-slate-500" />
+                  </a>
                 </li>
-                <li className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span>devvault-1.0.0.tar.gz</span>
+                <li>
+                  <a
+                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.tar.gz"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center space-x-2 hover:text-emerald-400 transition"
+                  >
+                    <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>DevVault-linux-x64.tar.gz</span>
+                    <ExternalLink className="w-3 h-3 text-slate-500" />
+                  </a>
                 </li>
               </ul>
             </div>
             <a
-              href="https://github.com/eknowlton/devvault-vibed/releases"
+              href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-linux-x64.AppImage"
               target="_blank"
               rel="noreferrer"
               className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center font-semibold text-sm text-slate-200 transition hover:border-emerald-500/50 flex items-center justify-center space-x-2"
             >
-              <span>Download Linux Assets</span>
-              <ExternalLink className="w-4 h-4 text-slate-400" />
+              <Download className="w-4 h-4 text-emerald-400" />
+              <span>Download Linux AppImage</span>
             </a>
           </div>
 
           {/* Windows Card */}
-          <div className="p-7 rounded-2xl border border-slate-800 bg-[#0a0e18] flex flex-col justify-between glow-border">
+          <div className="p-7 rounded-2xl border border-cyan-500/40 bg-[#0a0e18] flex flex-col justify-between glow-border shadow-[0_0_30px_rgba(34,211,238,0.08)]">
             <div>
-              <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mb-6 font-mono font-bold">
-                🪟
+              <div className="flex items-center justify-between mb-6">
+                <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-mono font-bold">
+                  🪟
+                </div>
+                <span className="text-[10px] font-mono uppercase px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+                  Installer + Shortcuts
+                </span>
               </div>
               <h3 className="text-xl font-bold text-white mb-2">Windows</h3>
               <p className="text-sm text-slate-400 mb-6 leading-relaxed">
-                Modern 64-bit installer with custom Windows dark titlebar overlay, plus a single zero-install portable executable.
+                Full 64-bit Windows Setup Wizard creating Start Menu &amp; Desktop shortcuts with custom install directory, plus zero-install Portable.
               </p>
-              <ul className="text-xs font-mono text-slate-300 space-y-2 mb-6">
-                <li className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-cyan-400" />
-                  <span>DevVault Setup 1.0.0.exe (NSIS)</span>
+              <ul className="text-xs font-mono text-slate-300 space-y-2.5 mb-6">
+                <li>
+                  <a
+                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center space-x-2 text-cyan-300 hover:text-cyan-200 transition font-semibold"
+                  >
+                    <Check className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span>DevVault-Setup.exe (Installer)</span>
+                    <ExternalLink className="w-3 h-3 text-cyan-400/80" />
+                  </a>
                 </li>
-                <li className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-cyan-400" />
-                  <span>DevVault 1.0.0 Portable.exe</span>
+                <li>
+                  <a
+                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable.exe"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center space-x-2 hover:text-cyan-300 transition"
+                  >
+                    <Check className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span>DevVault-Portable.exe</span>
+                    <ExternalLink className="w-3 h-3 text-slate-500" />
+                  </a>
                 </li>
-                <li className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-cyan-400" />
-                  <span>devvault-1.0.0-win.zip</span>
+                <li>
+                  <a
+                    href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-win-x64.zip"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center space-x-2 hover:text-cyan-300 transition"
+                  >
+                    <Check className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span>DevVault-win-x64.zip</span>
+                    <ExternalLink className="w-3 h-3 text-slate-500" />
+                  </a>
                 </li>
               </ul>
             </div>
             <a
-              href="https://github.com/eknowlton/devvault-vibed/releases"
+              href="https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup.exe"
               target="_blank"
               rel="noreferrer"
-              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center font-semibold text-sm text-slate-200 transition hover:border-cyan-500/50 flex items-center justify-center space-x-2"
+              className="w-full py-3 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-center font-bold text-sm text-slate-950 transition shadow-[0_0_20px_rgba(34,211,238,0.25)] flex items-center justify-center space-x-2"
             >
-              <span>Download Windows Assets</span>
-              <ExternalLink className="w-4 h-4 text-slate-400" />
+              <Download className="w-4 h-4" />
+              <span>Download Windows Installer (.exe)</span>
             </a>
           </div>
 
@@ -916,20 +977,20 @@ export default function LandingPage() {
               </div>
               <h3 className="text-xl font-bold text-white mb-2">macOS</h3>
               <p className="text-sm text-slate-400 mb-6 leading-relaxed">
-                Native Apple Silicon &amp; Intel universal builds with macOS hidden-inset traffic light controls and Retina styling.
+                Build locally on Apple Silicon &amp; Intel Macs using <code className="text-purple-300 font-mono">npm run build:mac</code> with custom frameless controls.
               </p>
-              <ul className="text-xs font-mono text-slate-300 space-y-2 mb-6">
+              <ul className="text-xs font-mono text-slate-300 space-y-2.5 mb-6">
                 <li className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-purple-400" />
-                  <span>DevVault-1.0.0.dmg</span>
+                  <Check className="w-4 h-4 text-purple-400 shrink-0" />
+                  <span>DevVault.dmg (Source Build)</span>
                 </li>
                 <li className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-purple-400" />
-                  <span>DevVault-1.0.0-mac.zip</span>
+                  <Check className="w-4 h-4 text-purple-400 shrink-0" />
+                  <span>DevVault-mac.zip</span>
                 </li>
                 <li className="flex items-center space-x-2">
-                  <Check className="w-4 h-4 text-purple-400" />
-                  <span>Apple Silicon &amp; Intel Universal</span>
+                  <Check className="w-4 h-4 text-purple-400 shrink-0" />
+                  <span>Apple Silicon &amp; Intel Support</span>
                 </li>
               </ul>
             </div>
@@ -939,7 +1000,7 @@ export default function LandingPage() {
               rel="noreferrer"
               className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center font-semibold text-sm text-slate-200 transition hover:border-purple-500/50 flex items-center justify-center space-x-2"
             >
-              <span>Download macOS Assets</span>
+              <span>View Releases &amp; Source</span>
               <ExternalLink className="w-4 h-4 text-slate-400" />
             </a>
           </div>
