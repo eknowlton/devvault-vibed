@@ -1,5 +1,7 @@
 import React from 'react';
 import {
+  Alert,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -12,6 +14,10 @@ import { colors } from '../theme/colors';
 import { FilterState, PlatformTarget, Snippet, SnippetType } from '../types/snippet';
 import { type AppEnvironment } from '../types/environment';
 import { TagBadge } from './TagBadge';
+
+const feedbackMailtoUrl = `mailto:eknowlton@gmail.com?subject=${encodeURIComponent(
+  'DevVault feedback'
+)}&body=${encodeURIComponent('Hi Ethan,\n\nI have some feedback about DevVault:\n\n')}`;
 
 interface SidebarProps {
   snippets: Snippet[];
@@ -105,6 +111,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       platformFilter: prev.platformFilter === platform && platform !== 'all' ? 'all' : platform,
     }));
     if (isMobileDrawer && onCloseDrawer) onCloseDrawer();
+  };
+
+  const handleSendFeedback = async () => {
+    try {
+      await Linking.openURL(feedbackMailtoUrl);
+    } catch {
+      Alert.alert(
+        'Unable to open email',
+        'Please email feedback to eknowlton@gmail.com.'
+      );
+    }
   };
 
   return (
@@ -450,6 +467,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <Ionicons name="save-outline" size={16} color={colors.textSecondary} />
           <Text style={styles.toolBtnText}>Backup & JSON Import/Export</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.toolBtn}
+          onPress={() => {
+            void handleSendFeedback();
+            if (isMobileDrawer && onCloseDrawer) onCloseDrawer();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Send feedback by email"
+        >
+          <Ionicons name="mail-outline" size={16} color={colors.primary} />
+          <Text style={[styles.toolBtnText, { color: colors.primary }]}>
+            Send Feedback
+          </Text>
         </TouchableOpacity>
       </View>
     </View>

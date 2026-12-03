@@ -30,6 +30,9 @@ import {
 
 const DEFAULT_VERSION = "1.0.11";
 const REPO_RELEASES_BASE = "https://github.com/eknowlton/devvault-vibed/releases";
+const FEEDBACK_MAILTO_URL = `mailto:eknowlton@gmail.com?subject=${encodeURIComponent(
+  "DevVault feedback"
+)}&body=${encodeURIComponent("Hi Ethan,\n\nI have some feedback about DevVault:\n\n")}`;
 
 interface ReleaseAssetLink {
   name: string;
@@ -306,6 +309,12 @@ export default function LandingPage() {
             >
               <Terminal className="w-5 h-5 text-emerald-400" />
               <span>Interactive Demo</span>
+            </a>
+            <a
+              href={FEEDBACK_MAILTO_URL}
+              className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-xl border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 font-semibold text-base transition hover:border-purple-400/70"
+            >
+              <span>Send Feedback</span>
             </a>
           </div>
 
