@@ -3,7 +3,9 @@ import {
   extractCommentLines,
   formatAsciiTerminalCard,
   formatMarkdownTerminal,
+  getTerminalPromptSpacing,
   generateSvgTerminalCard,
+  wrapTerminalCommand,
 } from '../src/utils/terminalCardFormatter.ts';
 
 console.log('Testing Terminal Card Formatter with Comments...\n');
@@ -73,5 +75,34 @@ console.log('Testing Terminal Card Formatter with Comments...\n');
   assert(svg.includes('font-style="italic"'), 'SVG should style comment in italic');
   console.log('✔ Test 4 Passed: generateSvgTerminalCard includes italic SVG comment text.');
 }
+
+  // Test 5: Prompt spacing and command wrapping stay inside terminal card bounds
+  {
+    assert.strictEqual(
+      getTerminalPromptSpacing('dev@vault:~$   ', 82),
+      'dev@vault:~$ ',
+      'Prompt rendering should retain exactly one separator after trimming trailing spaces'
+    );
+
+    const rows = wrapTerminalCommand(
+      [`echo ${'x'.repeat(120)}`],
+      68,
+      82
+    );
+    assert.ok(rows.length > 1, 'Long commands should wrap onto additional terminal rows');
+    assert.ok(rows.every((row) => row.length <= 82), 'Wrapped command rows must fit the card width');
+
+    const svg = generateSvgTerminalCard({
+      prompt: 'dev@vault:~$   ',
+      command: `echo ${'x'.repeat(120)}`,
+      output: 'done',
+    });
+    assert.ok(svg.includes('dev@vault:~$ </text>'), 'SVG prompt should have exactly one separator');
+    assert.ok(
+      svg.match(/font-size="13"[^>]*>[^<]+<\/text>/g)?.length >= 2,
+      'Long SVG commands should render across multiple text rows'
+    );
+    console.log('✔ Test 5 Passed: terminal prompt spacing is normalized and long commands wrap within card width.');
+  }
 
 console.log('\nAll terminal comment tests passed successfully!');

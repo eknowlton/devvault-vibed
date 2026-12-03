@@ -12,6 +12,7 @@ import { type AppEnvironment } from '../types/environment';
 import {
   getAppliedEnvironmentVariables,
   hasPlaceholders,
+  renderTemplateForPreview,
   resolveEnvironmentVariables,
 } from '../utils/templateParser';
 import { copyToClipboard } from '../utils/clipboard';
@@ -225,12 +226,12 @@ export const SnippetCard: React.FC<SnippetCardProps> = ({
               onPress={() =>
                 onOpenEmulator({
                   ...snippet,
-                  content: displayedContent,
-                  simulatedPrompt: resolveEnvironmentVariables(
+                  content: renderTemplateForPreview(snippet.content, envVars),
+                  simulatedPrompt: renderTemplateForPreview(
                     snippet.simulatedPrompt || '',
                     envVars
                   ),
-                  simulatedComment: resolveEnvironmentVariables(
+                  simulatedComment: renderTemplateForPreview(
                     snippet.simulatedComment || '',
                     envVars
                   ),
@@ -249,7 +250,7 @@ export const SnippetCard: React.FC<SnippetCardProps> = ({
               onPress={() =>
                 onOpenCodeCard({
                   ...snippet,
-                  content: displayedContent,
+                  content: renderTemplateForPreview(snippet.content, envVars),
                 })
               }
               activeOpacity={0.8}

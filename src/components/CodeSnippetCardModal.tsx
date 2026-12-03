@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { Snippet } from '../types/snippet';
 import { copyToClipboard } from '../utils/clipboard';
+import { renderTemplateForPreview } from '../utils/templateParser';
 import {
   CodeCardOptions,
   formatAsciiCodeCard,
@@ -69,13 +70,17 @@ const CodeSnippetCardContent: React.FC<CodeSnippetCardContentProps> = ({
     setTimeout(() => setCopiedNotification(null), 2400);
   };
 
+  const resolvedCode = renderTemplateForPreview(snippet.content);
+
   const getCardOptions = (): CodeCardOptions => ({
-    title: snippet.title,
-    description: description.trim() || undefined,
-    code: snippet.content,
-    language: snippet.language || 'typescript',
-    filename: filename.trim() || getDefaultFilename(snippet.title, snippet.language),
-    tags: snippet.tags,
+    title: renderTemplateForPreview(snippet.title),
+    description: renderTemplateForPreview(description.trim()) || undefined,
+    code: resolvedCode,
+    language: renderTemplateForPreview(snippet.language || 'typescript'),
+    filename: renderTemplateForPreview(
+      filename.trim() || getDefaultFilename(snippet.title, snippet.language)
+    ),
+    tags: snippet.tags.map((tag) => renderTemplateForPreview(tag)),
     theme,
     showLineNumbers,
     showBackdrop,
@@ -309,7 +314,7 @@ const CodeSnippetCardContent: React.FC<CodeSnippetCardContentProps> = ({
                     {/* Code Editor Body */}
                     <View style={styles.ideCodeArea}>
                       <SyntaxCodeBlock
-                        code={snippet.content}
+                        code={resolvedCode}
                         language={snippet.language}
                         showLineNumbers={showLineNumbers}
                         collapsible={false}

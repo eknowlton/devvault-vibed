@@ -7,7 +7,9 @@
 import {
   buildPromptString,
   extractCommentLines,
+  getTerminalPromptSpacing,
   type TerminalCardOptions,
+  wrapTerminalCommand,
 } from './terminalCardFormatter';
 
 export type MediaExportFormat = 'png' | 'jpeg' | 'webp' | 'webm';
@@ -301,10 +303,16 @@ function getOutputLineColor(line: string): string {
 export async function renderTerminalEmulationWebm(
   options: TerminalCardOptions & { speed?: '1x' | '2x' | 'instant' }
 ): Promise<Blob> {
-  const prompt = options.prompt || buildPromptString(options);
-  const promptSpacing = prompt.endsWith(' ') ? prompt : `${prompt} `;
+  const width = 960;
+  const maxLineChars = Math.floor((width - 80) / 9);
+  const prompt = (options.prompt || buildPromptString(options)).trimEnd();
+  const promptSpacing = getTerminalPromptSpacing(prompt, maxLineChars);
   const command = options.command.trim();
-  const cmdLines = command.split('\n');
+  const cmdLines = wrapTerminalCommand(
+    command.split('\n'),
+    maxLineChars - promptSpacing.length,
+    maxLineChars
+  );
   const outLines = (options.output || '✔ Command completed successfully.').trim().split('\n');
   const commentLines = extractCommentLines(options.comment);
   const durationLabel = options.duration || '120ms';
@@ -317,7 +325,6 @@ export async function renderTerminalEmulationWebm(
       : 'DevVault Terminal Emulation');
 
   const speed = options.speed || '1x';
-  const width = 960;
   const lineHeight = 24;
   const totalLines = commentLines.length + cmdLines.length + outLines.length + 4;
   const height = Math.max(360, 128 + totalLines * lineHeight);
@@ -402,7 +409,11 @@ export async function renderTerminalEmulationWebm(
       visibleChars = Math.floor(command.length * progress);
     }
     const typedSoFar = command.slice(0, visibleChars);
-    const typedLines = typedSoFar.split('\n');
+    const typedLines = wrapTerminalCommand(
+      typedSoFar.split('\n'),
+      maxLineChars - promptSpacing.length,
+      maxLineChars
+    );
     const cursorOn = Math.floor(elapsedMs / 400) % 2 === 0;
     const isTyping = elapsedMs < introMs + typingMs;
     const isRunning = elapsedMs >= introMs + typingMs && elapsedMs < introMs + typingMs + execMs;

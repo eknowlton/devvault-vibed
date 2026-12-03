@@ -3,6 +3,7 @@ import {
   extractPlaceholders,
   hasPlaceholders,
   renderTemplate,
+  renderTemplateForPreview,
 } from '../src/utils/templateParser.ts';
 
 console.log('Testing Template Parser Utilities...');
@@ -71,5 +72,18 @@ assert.strictEqual(
   'Should fall back to empty string when no default exists'
 );
 console.log('✔ Test 5 Passed: renderTemplate cleanly replaces parameters with empty string if no default provided.');
+
+// Test 6: Preview rendering never leaves template variables visible
+const preview = renderTemplateForPreview(
+  'curl {{URL}} -p {{PORT:3000}} {{MISSING}} {{BRANCH_NAME}}',
+  { URL: 'https://api.example.test' }
+);
+assert.strictEqual(
+  preview,
+  'curl https://api.example.test -p 3000 example feature/example',
+  'Preview rendering should prefer environment values, then inline defaults, then useful fallbacks'
+);
+assert.ok(!preview.includes('{{'), 'Preview rendering must not leave template syntax in output');
+console.log('✔ Test 6 Passed: renderTemplateForPreview replaces all placeholders with resolved or fallback values.');
 
 console.log('All Template Parser tests passed successfully!\n');

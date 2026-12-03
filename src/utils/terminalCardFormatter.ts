@@ -46,6 +46,38 @@ export function buildPromptString(options: Partial<TerminalCardOptions>): string
   return options.prompt || 'dev@vault:~$';
 }
 
+export function getTerminalPromptSpacing(prompt: string, maxChars: number): string {
+  const normalizedPrompt = prompt.trimEnd();
+  const maxPromptChars = Math.max(0, maxChars - 1);
+  const visiblePrompt =
+    normalizedPrompt.length > maxPromptChars
+      ? `${normalizedPrompt.slice(0, Math.max(0, maxPromptChars - 1))}…`
+      : normalizedPrompt;
+  return `${visiblePrompt} `;
+}
+
+export function wrapTerminalCommand(
+  lines: string[],
+  firstLineCapacity: number,
+  lineCapacity: number
+): string[] {
+  return lines.flatMap((originalLine, index) => {
+    const wrapped: string[] = [];
+    let remaining = originalLine;
+    const capacity = Math.max(1, index === 0 ? firstLineCapacity : lineCapacity);
+
+    while (remaining.length > capacity) {
+      let breakAt = remaining.lastIndexOf(' ', capacity);
+      if (breakAt <= 0) breakAt = capacity;
+      wrapped.push(remaining.slice(0, breakAt));
+      remaining = remaining.slice(breakAt).replace(/^ /, '');
+    }
+
+    wrapped.push(remaining);
+    return wrapped;
+  });
+}
+
 /**
  * Generates a clean, Unicode-framed ASCII terminal card.
  */
@@ -115,7 +147,7 @@ export function formatMarkdownTerminal(options: TerminalCardOptions): string {
   const commentLines = extractCommentLines(options.comment);
   const commentBlock = commentLines.length > 0 ? commentLines.join('\n') + '\n' : '';
   const output = options.output.trim();
-  const body = `${hostInfo}${commentBlock}${prompt} ${options.command.trim()}`;
+  const body = `${hostInfo}${commentBlock}${prompt.trimEnd()} ${options.command.trim()}`;
   const fence = body.includes('```') || output.includes('```') ? '````' : '```';
 
   const lines = [`${fence}bash`, body];
@@ -131,7 +163,7 @@ export function formatMarkdownTerminal(options: TerminalCardOptions): string {
  * Generates a standalone SVG image card with macOS window controls and vibrant terminal styling.
  */
 export function generateSvgTerminalCard(options: TerminalCardOptions): string {
-  const prompt = options.prompt || buildPromptString(options);
+  const prompt = (options.prompt || buildPromptString(options)).trimEnd();
   const command = options.command.trim();
   const output = (options.output || '✔ Command completed successfully.').trim();
   const duration = options.duration || '120ms';
@@ -153,13 +185,19 @@ export function generateSvgTerminalCard(options: TerminalCardOptions): string {
 
   const t = themeColors[options.theme || 'cyberpunk'];
   const commentLines = extractCommentLines(options.comment);
-  const cmdLines = command.split('\n');
+  const cardWidth = 720;
+  const maxLineChars = Math.floor((cardWidth - 64) / 8);
+  const promptSpacing = getTerminalPromptSpacing(prompt, maxLineChars);
+  const cmdLines = wrapTerminalCommand(
+    command.split('\n'),
+    maxLineChars - promptSpacing.length,
+    maxLineChars
+  );
   const outLines = output.split('\n');
 
   const lineHeight = 20;
   const totalLines = commentLines.length + cmdLines.length + outLines.length + 3;
   const cardHeight = Math.max(260, 90 + totalLines * lineHeight);
-  const cardWidth = 720;
 
   const escapeXml = (unsafe: string) =>
     unsafe
@@ -185,7 +223,6 @@ export function generateSvgTerminalCard(options: TerminalCardOptions): string {
   // Command lines
   cmdLines.forEach((line, idx) => {
     if (idx === 0) {
-      const promptSpacing = prompt.endsWith(' ') ? prompt : `${prompt} `;
       textElements.push(
         `<text x="32" y="${y}" font-family="monospace" font-size="13" font-weight="bold" fill="${t.prompt}">${escapeXml(promptSpacing)}</text>` +
         `<text x="${32 + promptSpacing.length * 8}" y="${y}" font-family="monospace" font-size="13" font-weight="600" fill="#f0f6fc">${escapeXml(line)}</text>`

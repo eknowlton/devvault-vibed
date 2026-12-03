@@ -3,6 +3,53 @@ import { type ParameterResolution } from '../types/environment';
 
 const PARAM_REGEX = /\{\{([a-zA-Z0-9_-]+)(?::([^}]*))?\}\}/g;
 
+const PREVIEW_PARAMETER_DEFAULTS: Record<string, string> = {
+  API_KEY: 'example-api-key',
+  BRANCH: 'feature/example',
+  BRANCH_NAME: 'feature/example',
+  CONTAINER_PORT: '80',
+  DB_NAME: 'example_db',
+  DATABASE: 'example_db',
+  DIRECTORY: './',
+  EMAIL: 'user@example.com',
+  FILE: 'example.txt',
+  FILENAME: 'example.txt',
+  HOST: 'localhost',
+  HOSTNAME: 'localhost',
+  HOST_PORT: '8080',
+  IMAGE: 'nginx:latest',
+  INPUT_FILE: 'input.txt',
+  KEY: 'example-key',
+  LOCAL_PORT: '8080',
+  NAME: 'example',
+  NAMESPACE: 'default',
+  PASSWORD: 'example-password',
+  PATH: './',
+  POD_PORT: '80',
+  PORT: '8080',
+  SECRET: 'example-secret',
+  SERVER: 'localhost',
+  TARGET_DIR: './',
+  TARGET_PORT: '8080',
+  TOKEN: 'example-token',
+  URI: 'https://example.com',
+  URL: 'https://example.com',
+  USER: 'developer',
+  USERNAME: 'developer',
+};
+
+function getPreviewFallback(name: string): string {
+  const normalizedName = name.toUpperCase();
+  const knownDefault = PREVIEW_PARAMETER_DEFAULTS[normalizedName];
+  if (knownDefault) return knownDefault;
+  if (normalizedName.endsWith('_PORT')) return '8080';
+  if (normalizedName.includes('URL') || normalizedName.includes('URI')) {
+    return 'https://example.com';
+  }
+  if (normalizedName.includes('HOST')) return 'localhost';
+  return 'example';
+}
+
 /**
  * Extracts all unique parameter placeholders from a snippet content.
  * Example formats:
@@ -120,6 +167,21 @@ export function renderTemplate(
     const defaultVal = defaultValue !== undefined ? defaultValue : '';
     const resolution = resolveParameter(name, defaultVal, values, envValues);
     return resolution.value;
+  });
+}
+
+/**
+ * Renders a template for previews and exports, ensuring no placeholder syntax remains.
+ * Environment values take precedence over inline defaults, then generic preview values.
+ */
+export function renderTemplateForPreview(
+  content: string,
+  envValues: Record<string, string> = {}
+): string {
+  PARAM_REGEX.lastIndex = 0;
+  return content.replace(PARAM_REGEX, (_fullMatch, name, defaultValue) => {
+    const resolution = resolveParameter(name, defaultValue ?? '', {}, envValues);
+    return resolution.value || getPreviewFallback(name);
   });
 }
 
