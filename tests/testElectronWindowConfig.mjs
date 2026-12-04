@@ -68,6 +68,11 @@ assert.ok(mainContent.includes("'window:maximized-change'"), 'main.mjs must emit
 assert.ok(mainContent.includes("'updates:check'"), 'main.mjs must expose an update check IPC handler');
 assert.ok(mainContent.includes('autoUpdater.checkForUpdates()'), 'main.mjs must check for GitHub Releases updates');
 assert.ok(mainContent.includes('autoUpdater.quitAndInstall()'), 'main.mjs must install downloaded updates on restart');
+assert.ok(
+  mainContent.includes("createRequire(import.meta.url)('electron-updater')") &&
+    !mainContent.includes("import { autoUpdater } from 'electron-updater'"),
+  'main.mjs must load electron-updater through CommonJS interop'
+);
 
 console.log('✔ Test 1 Passed: electron/main.mjs properly removes default window decorations and handles window IPC.');
 

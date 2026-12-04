@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, shell, Menu, nativeTheme, protocol } from 'electron';
-import { autoUpdater } from 'electron-updater';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,8 @@ import {
   APP_ENTRY_URL,
   createAppProtocolHandler,
 } from './bundleProtocol.mjs';
+
+const { autoUpdater } = createRequire(import.meta.url)('electron-updater');
 
 // Register app:// as a standard secure scheme before app.ready so root-relative
 // Expo bundle URLs (/_expo/..., /assets/...) and localStorage work cleanly on all OSes.
