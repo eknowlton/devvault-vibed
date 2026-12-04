@@ -37,6 +37,8 @@ import { CodeSnippetCardModal } from './src/components/CodeSnippetCardModal';
 import { EnvironmentModal } from './src/components/EnvironmentModal';
 import { WindowHeader } from './src/components/WindowHeader';
 import { ResizeHandle } from './src/components/ResizeHandle';
+import { UpdateModal } from './src/components/UpdateModal';
+import { type AppUpdateState } from './src/types/server';
 import { type AppEnvironment } from './src/types/environment';
 import {
   addOrUpdateEnvironment,
@@ -88,6 +90,15 @@ export default function App() {
   const [isImportRemoteOpen, setIsImportRemoteOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isServerActive, setIsServerActive] = useState(false);
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [updateState, setUpdateState] = useState<AppUpdateState>({
+    status: 'idle',
+    currentVersion: '',
+    supported: false,
+    availableVersion: null,
+    progress: 0,
+    message: null,
+  });
 
   // App-Wide Environments State
   const [environments, setEnvironments] = useState<AppEnvironment[]>([]);
@@ -131,6 +142,65 @@ export default function App() {
       setIsElectron(detected);
     }
   }, []);
+
+  useEffect(() => {
+    if (!isElectron || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const electronAPI = window.electronAPI;
+    if (!electronAPI) return;
+
+    const unsubscribe = electronAPI.onUpdateStateChange(setUpdateState);
+    electronAPI.getUpdateState().then(setUpdateState).catch((error) => {
+      console.error('[App] Unable to read update status:', error);
+    });
+    return unsubscribe;
+  }, [isElectron]);
+
+  const handleCheckForUpdates = async () => {
+    try {
+      const state = await window.electronAPI?.checkForUpdates();
+      if (state) setUpdateState(state);
+    } catch (error) {
+      console.error('[App] Unable to check for updates:', error);
+      setUpdateState((current) => ({
+        ...current,
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      }));
+    }
+  };
+
+  const handleInstallUpdate = async () => {
+    try {
+      const result = await window.electronAPI?.installUpdate();
+      if (result && !result.success) {
+        setUpdateState((current) => ({
+          ...current,
+          status: 'error',
+          message: result.error || 'The update could not be installed.',
+        }));
+      }
+    } catch (error) {
+      console.error('[App] Unable to install update:', error);
+      setUpdateState((current) => ({
+        ...current,
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      }));
+    }
+  };
+
+  const handleOpenReleases = async () => {
+    try {
+      await window.electronAPI?.openReleases();
+    } catch (error) {
+      console.error('[App] Unable to open GitHub Releases:', error);
+      setUpdateState((current) => ({
+        ...current,
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      }));
+    }
+  };
 
   // Monitor server health & Electron state
   useEffect(() => {
@@ -339,6 +409,9 @@ export default function App() {
             environments={environments}
             onOpenEnvironmentModal={() => setIsEnvironmentModalOpen(true)}
             onSelectEnvironment={handleSelectActiveEnvironment}
+            isElectron={isElectron}
+            updateReady={updateState.status === 'downloaded' || updateState.status === 'available'}
+            onOpenUpdates={() => setIsUpdateModalOpen(true)}
           />
         )}
 
@@ -441,6 +514,9 @@ export default function App() {
               onSelectEnvironment={handleSelectActiveEnvironment}
               isMobileDrawer={true}
               onCloseDrawer={() => setIsMobileDrawerOpen(false)}
+              isElectron={isElectron}
+              updateReady={updateState.status === 'downloaded' || updateState.status === 'available'}
+              onOpenUpdates={() => setIsUpdateModalOpen(true)}
             />
             <TouchableOpacity
               style={styles.drawerBackdrop}
@@ -529,6 +605,17 @@ export default function App() {
         onDeleteEnvironment={handleDeleteEnvironment}
         onResetDefaults={handleResetEnvironments}
       />
+
+      {isElectron && (
+        <UpdateModal
+          visible={isUpdateModalOpen}
+          state={updateState}
+          onClose={() => setIsUpdateModalOpen(false)}
+          onCheck={handleCheckForUpdates}
+          onInstall={handleInstallUpdate}
+          onOpenReleases={handleOpenReleases}
+        />
+      )}
 
       {/* In-app Corner Resize Handle for Electron */}
       {isElectron && <ResizeHandle />}

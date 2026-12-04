@@ -36,6 +36,15 @@ if (typeof document !== 'undefined') {
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   getPlatform: () => ipcRenderer.invoke('app:getPlatform'),
+  getUpdateState: () => ipcRenderer.invoke('updates:getState'),
+  checkForUpdates: () => ipcRenderer.invoke('updates:check'),
+  installUpdate: () => ipcRenderer.invoke('updates:install'),
+  openReleases: () => ipcRenderer.invoke('updates:openReleases'),
+  onUpdateStateChange: (callback) => {
+    const subscription = (_event, state) => callback(state);
+    ipcRenderer.on('updates:state-change', subscription);
+    return () => ipcRenderer.removeListener('updates:state-change', subscription);
+  },
 
   // Window State Controls
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),

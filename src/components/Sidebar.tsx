@@ -34,6 +34,9 @@ interface SidebarProps {
   environments?: AppEnvironment[];
   onOpenEnvironmentModal?: () => void;
   onSelectEnvironment?: (id: string) => Promise<void> | void;
+  isElectron?: boolean;
+  updateReady?: boolean;
+  onOpenUpdates?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -51,6 +54,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   environments = [],
   onOpenEnvironmentModal,
   onSelectEnvironment,
+  isElectron = false,
+  updateReady = false,
+  onOpenUpdates,
 }) => {
   // Aggregate categories
   const categoriesMap: Record<string, number> = {};
@@ -468,6 +474,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Ionicons name="save-outline" size={16} color={colors.textSecondary} />
           <Text style={styles.toolBtnText}>Backup & JSON Import/Export</Text>
         </TouchableOpacity>
+
+        {isElectron && onOpenUpdates && (
+          <TouchableOpacity
+            style={styles.toolBtn}
+            onPress={() => {
+              onOpenUpdates();
+              if (isMobileDrawer && onCloseDrawer) onCloseDrawer();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Check for app updates"
+          >
+            <Ionicons
+              name={updateReady ? 'cloud-download' : 'refresh-outline'}
+              size={16}
+              color={updateReady ? colors.accentGreen : colors.textSecondary}
+            />
+            <Text
+              style={[
+                styles.toolBtnText,
+                updateReady && { color: colors.accentGreen, fontWeight: '700' },
+              ]}
+            >
+              {updateReady ? 'Update Ready' : 'App Updates'}
+            </Text>
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity
           style={styles.toolBtn}

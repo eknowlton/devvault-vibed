@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, shell, Menu, nativeTheme, protocol } from 'electron';
+import { autoUpdater } from 'electron-updater';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -43,8 +44,105 @@ const __dirname = path.dirname(__filename);
 
 const DIST_DIR = path.join(__dirname, '..', 'dist');
 const DIST_INDEX = path.join(DIST_DIR, 'index.html');
+const RELEASES_URL = 'https://github.com/eknowlton/devvault-vibed/releases/latest';
 
 let mainWindow = null;
+const updateState = {
+  status: 'idle',
+  currentVersion: app.getVersion(),
+  supported: false,
+  availableVersion: null,
+  progress: 0,
+  message: null,
+};
+
+autoUpdater.autoDownload = true;
+autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.allowPrerelease = false;
+
+function isAutomaticUpdateSupported() {
+  if (!app.isPackaged) return false;
+  if (process.platform === 'win32') {
+    return !process.env.PORTABLE_EXECUTABLE_DIR;
+  }
+  return process.platform === 'linux' && Boolean(process.env.APPIMAGE);
+}
+
+function publishUpdateState(updates) {
+  Object.assign(updateState, updates);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('updates:state-change', { ...updateState });
+  }
+}
+
+async function checkForAppUpdates() {
+  if (!isAutomaticUpdateSupported()) {
+    const message = !app.isPackaged
+      ? 'Automatic updates are available in packaged desktop builds.'
+      : 'Automatic updates are available for the Windows installer and Linux AppImage. Download the latest release for this installation type.';
+    publishUpdateState({
+      status: 'unsupported',
+      currentVersion: app.getVersion(),
+      supported: false,
+      message,
+    });
+    return { ...updateState };
+  }
+
+  publishUpdateState({
+    status: 'checking',
+    currentVersion: app.getVersion(),
+    supported: true,
+    availableVersion: null,
+    progress: 0,
+    message: null,
+  });
+  try {
+    await autoUpdater.checkForUpdates();
+  } catch (error) {
+    console.error('[Electron] Update check failed:', error);
+    publishUpdateState({ status: 'error', message: error.message });
+  }
+  return { ...updateState };
+}
+
+autoUpdater.on('checking-for-update', () => {
+  publishUpdateState({ status: 'checking', message: null });
+});
+autoUpdater.on('update-available', (info) => {
+  publishUpdateState({
+    status: 'available',
+    availableVersion: info.version,
+    progress: 0,
+    message: null,
+  });
+});
+autoUpdater.on('update-not-available', () => {
+  publishUpdateState({
+    status: 'up-to-date',
+    availableVersion: null,
+    progress: 0,
+    message: null,
+  });
+});
+autoUpdater.on('download-progress', (progress) => {
+  publishUpdateState({
+    status: 'downloading',
+    progress: Math.max(0, Math.min(100, Math.round(progress.percent))),
+  });
+});
+autoUpdater.on('update-downloaded', (info) => {
+  publishUpdateState({
+    status: 'downloaded',
+    availableVersion: info.version,
+    progress: 100,
+    message: null,
+  });
+});
+autoUpdater.on('error', (error) => {
+  console.error('[Electron] Update error:', error);
+  publishUpdateState({ status: 'error', message: error.message });
+});
 
 // Determine safe writable storage directory for user data & server configuration
 function getStoragePaths() {
@@ -311,6 +409,23 @@ ipcMain.handle('app:getPlatform', () => {
   return process.platform; // 'win32' | 'linux' | 'darwin'
 });
 
+ipcMain.handle('updates:getState', () => ({ ...updateState }));
+
+ipcMain.handle('updates:check', () => checkForAppUpdates());
+
+ipcMain.handle('updates:install', () => {
+  if (updateState.status !== 'downloaded') {
+    return { success: false, error: 'There is no downloaded update ready to install.' };
+  }
+  autoUpdater.quitAndInstall();
+  return { success: true };
+});
+
+ipcMain.handle('updates:openReleases', async () => {
+  await shell.openExternal(RELEASES_URL);
+  return true;
+});
+
 // Window State Management Handlers
 ipcMain.handle('window:minimize', () => {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
@@ -357,6 +472,7 @@ ipcMain.handle('window:setBounds', (_event, bounds) => {
 app.whenReady().then(async () => {
   protocol.handle(APP_PROTOCOL, createAppProtocolHandler(DIST_DIR));
   await createWindow();
+  void checkForAppUpdates();
 
   // Auto-start embedded API server if previously enabled in server-config.json
   const cfg = loadServerConfig();

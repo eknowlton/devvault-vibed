@@ -65,6 +65,9 @@ assert.ok(mainContent.includes("'window:isMaximized'"), 'main.mjs must handle wi
 assert.ok(mainContent.includes("'window:getBounds'"), 'main.mjs must handle window:getBounds IPC');
 assert.ok(mainContent.includes("'window:setBounds'"), 'main.mjs must handle window:setBounds IPC');
 assert.ok(mainContent.includes("'window:maximized-change'"), 'main.mjs must emit window:maximized-change event');
+assert.ok(mainContent.includes("'updates:check'"), 'main.mjs must expose an update check IPC handler');
+assert.ok(mainContent.includes('autoUpdater.checkForUpdates()'), 'main.mjs must check for GitHub Releases updates');
+assert.ok(mainContent.includes('autoUpdater.quitAndInstall()'), 'main.mjs must install downloaded updates on restart');
 
 console.log('✔ Test 1 Passed: electron/main.mjs properly removes default window decorations and handles window IPC.');
 
@@ -87,6 +90,8 @@ assert.ok(preloadContent.includes('closeWindow:'), 'preload.mjs must expose clos
 assert.ok(preloadContent.includes('getWindowBounds:'), 'preload.mjs must expose getWindowBounds');
 assert.ok(preloadContent.includes('setWindowBounds:'), 'preload.mjs must expose setWindowBounds');
 assert.ok(preloadContent.includes('onWindowMaximizedChange:'), 'preload.mjs must expose onWindowMaximizedChange');
+assert.ok(preloadContent.includes('checkForUpdates:'), 'preload.mjs must expose app update checks to the UI');
+assert.ok(preloadContent.includes('onUpdateStateChange:'), 'preload.mjs must expose update progress events to the UI');
 
 console.log('✔ Test 2 Passed: electron/preload.mjs properly exposes window manipulation controls.');
 

@@ -39,6 +39,10 @@ Download the latest prebuilt desktop release directly from [GitHub Releases](htt
 | 🐧 **Linux** | **Debian Package (`.deb`)** | [Download `DevVault-1.0.11-linux-amd64.deb`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-linux-amd64.deb) | Native Debian / Ubuntu installer |
 | 🐧 **Linux** | **Tarball (`.tar.gz`)** | [Download `DevVault-1.0.11-linux-x64.tar.gz`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-linux-x64.tar.gz) | Compressed Linux desktop distribution |
 
+### Updating the desktop app
+
+The Windows NSIS installer and Linux AppImage check GitHub Releases for updates when DevVault starts. Choose **App Updates** in the sidebar to check manually, see download progress, and restart to install a downloaded update. Windows portable/ZIP builds, Linux `.deb`/`.tar.gz` packages, and web/mobile builds should be updated by downloading and installing the [latest release](https://github.com/eknowlton/devvault-vibed/releases/latest). Existing desktop installs need one manual install of the first release that includes the updater; subsequent updates can be applied in-app.
+
 ---
 
 ## 💡 Why DevVault?

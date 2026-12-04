@@ -10,6 +10,7 @@
     "@expo/metro-runtime": "~57.0.16",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "electron-updater": "^6.8.11",
     "expo": "~57.0.26",
     "expo-clipboard": "~57.0.2",
     "expo-status-bar": "~57.0.1",
@@ -51,6 +52,13 @@
   "build": {
     "appId": "com.01a.devvault",
     "productName": "DevVault",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "eknowlton",
+        "repo": "devvault-vibed"
+      }
+    ],
     "directories": {
       "output": "release"
     },

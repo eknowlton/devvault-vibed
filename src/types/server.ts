@@ -20,9 +20,33 @@ export interface ServerStatusResponse {
   requiresAuth: boolean;
 }
 
+export type AppUpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'error'
+  | 'unsupported';
+
+export interface AppUpdateState {
+  status: AppUpdateStatus;
+  currentVersion: string;
+  supported: boolean;
+  availableVersion: string | null;
+  progress: number;
+  message: string | null;
+}
+
 export interface ElectronAPI {
   isElectron: boolean;
   getPlatform: () => Promise<'win32' | 'linux' | 'darwin'>;
+  getUpdateState: () => Promise<AppUpdateState>;
+  checkForUpdates: () => Promise<AppUpdateState>;
+  installUpdate: () => Promise<{ success: boolean; error?: string }>;
+  openReleases: () => Promise<boolean>;
+  onUpdateStateChange: (callback: (state: AppUpdateState) => void) => () => void;
 
   // Window State & Bounds Controls
   minimizeWindow: () => Promise<void>;

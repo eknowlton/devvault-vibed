@@ -97,6 +97,15 @@ assert.ok(pkg.build?.win?.target?.includes('zip'), 'package.json build.win must 
 assert.ok(pkg.build?.linux?.target?.includes('AppImage'), 'package.json build.linux must include AppImage target');
 assert.ok(pkg.build?.linux?.target?.includes('deb'), 'package.json build.linux must include deb target');
 assert.ok(pkg.build?.linux?.target?.includes('tar.gz'), 'package.json build.linux must include tar.gz target');
+assert.deepStrictEqual(
+  pkg.build?.publish?.[0],
+  { provider: 'github', owner: 'eknowlton', repo: 'devvault-vibed' },
+  'package.json build.publish must point electron-updater at this GitHub Releases repository'
+);
+assert.ok(
+  pkg.dependencies?.['electron-updater'],
+  'package.json must include electron-updater for desktop app updates'
+);
 
 // Check files to package exist
 for (const pattern of pkg.build?.files || []) {
@@ -174,6 +183,16 @@ assert.ok(
 assert.ok(
   workflowContent.includes('gh release upload') && !workflowContent.includes('release-artifacts/**/*.exe'),
   'release.yml must upload release assets sequentially via gh release upload without duplicate recursive globs'
+);
+assert.ok(
+  workflowContent.includes('release/latest*.yml') &&
+    workflowContent.includes('release-artifacts/latest*.yml'),
+  'release.yml must publish electron-builder update manifests from both platform builds'
+);
+assert.ok(
+  workflowContent.includes('release/latest.yml') &&
+    workflowContent.includes('release/latest-linux.yml'),
+  'release.yml must fail builds that do not produce Windows and Linux updater manifests'
 );
 
 const readmeContent = fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8');
