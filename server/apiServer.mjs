@@ -12,6 +12,13 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  getAccessibleHosts,
+  getLocalAccessHosts,
+  PUBLIC_IP_ACCESS_NOTE,
+} from './networkHosts.mjs';
+
+export { getAccessibleHosts, getLocalAccessHosts, PUBLIC_IP_ACCESS_NOTE };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -206,6 +213,8 @@ export function createApiServer(options = {}) {
   const configFile = options.configFile || DEFAULT_CONFIG_FILE;
 
   let port = options.port ?? parseInt(process.env.PORT || '4141', 10);
+  let activePort = port;
+  let activeBindHost = options.host || '0.0.0.0';
   let apiKey = options.apiKey ?? process.env.DEVVAULT_API_KEY ?? '';
   let allowWrite = options.allowWrite ?? (process.env.DEVVAULT_ALLOW_WRITE === 'true');
 
@@ -307,6 +316,19 @@ export function createApiServer(options = {}) {
         allowWrite,
         requiresAuth: Boolean(apiKey),
       });
+    }
+
+    // 1b. Accessible Hosts Endpoint: GET /api/server/hosts
+    if (pathname === '/api/server/hosts' && req.method === 'GET') {
+      const includePublic = parsedUrl.searchParams.get('includePublic') !== 'false';
+      const forceRefresh = parsedUrl.searchParams.get('refresh') === 'true';
+      const hostInfo = await getAccessibleHosts({
+        port: activePort,
+        bindHost: activeBindHost,
+        includePublic,
+        forceRefresh,
+      });
+      return sendJson(res, 200, hostInfo);
     }
 
     // 2. Stop Server endpoint (Local or Authorized)
@@ -779,6 +801,7 @@ export function createApiServer(options = {}) {
       error: 'Endpoint not found',
       endpoints: [
         'GET /api/health',
+        'GET /api/server/hosts',
         'GET /api/commands',
         'GET /api/commands/:id',
         'GET /api/commands/raw/:id',
@@ -806,13 +829,16 @@ export function createApiServer(options = {}) {
     dataFile,
     configFile,
     listen: (listenPort, listenHost) => {
-      const p = listenPort || port;
+      const p = listenPort ?? port;
       const h = listenHost || options.host || '0.0.0.0';
       return new Promise((resolve, reject) => {
         server.once('error', reject);
         server.listen(p, h, () => {
           server.removeListener('error', reject);
-          resolve({ port: p, host: h, url: `http://localhost:${p}` });
+          const addr = server.address();
+          activePort = typeof addr === 'object' && addr ? addr.port : p;
+          activeBindHost = h;
+          resolve({ port: activePort, host: h, url: `http://localhost:${activePort}` });
         });
       });
     },
@@ -831,8 +857,9 @@ export function createApiServer(options = {}) {
         version: '1.2.0',
         mode: 'embedded',
         running: server.listening,
-        port,
-        url: `http://localhost:${port}`,
+        port: activePort,
+        bindHost: activeBindHost,
+        url: `http://localhost:${activePort}`,
         totalSnippets: snippets.length,
         publicSnippets: snippets.filter((s) => !s.isPrivate).length,
         privateSnippets: snippets.filter((s) => s.isPrivate).length,
@@ -857,9 +884,15 @@ export async function startApiServer(options = {}) {
   activeInstance = createApiServer(options);
   const result = await activeInstance.listen(options.port, options.host || '0.0.0.0');
   if (!options.silent) {
+    const localHosts = getLocalAccessHosts({
+      port: result.port,
+      bindHost: result.host,
+    });
     console.log(`\n======================================================`);
-    console.log(`🚀 DevVault API Server is running on port ${activeInstance.port}`);
-    console.log(`📡 URL: http://localhost:${activeInstance.port}`);
+    console.log(`🚀 DevVault API Server is running on port ${result.port}`);
+    for (const entry of localHosts) {
+      console.log(`📡 ${entry.label}: ${entry.url}`);
+    }
     console.log(`🔒 Authentication: ${activeInstance.apiKey ? 'Enabled (Bearer Token)' : 'Open (Public only without token)'}`);
     console.log(`✍️  Writes Allowed: ${activeInstance.allowWrite ? 'Yes' : 'No'}`);
     console.log(`======================================================\n`);

@@ -317,33 +317,6 @@ export default function LandingPage() {
               <span>Send Feedback</span>
             </a>
           </div>
-
-          {/* One-liner quick curl banner */}
-          <div className="mt-10 inline-flex items-center max-w-2xl w-full mx-auto p-1.5 rounded-xl border border-slate-800 bg-slate-950/80 backdrop-blur-sm text-left">
-            <div className="px-3 py-1 font-mono text-xs text-emerald-400 bg-emerald-500/10 rounded-lg flex items-center space-x-1.5 shrink-0">
-              <Zap className="w-3.5 h-3.5" />
-              <span>curl API</span>
-            </div>
-            <code className="px-3 text-xs sm:text-sm font-mono text-slate-300 truncate select-all flex-1">
-              curl -s http://localhost:4141/api/raw/k8s-deploy | bash
-            </code>
-            <button
-              onClick={() =>
-                handleCopy(
-                  "curl -s http://localhost:4141/api/raw/k8s-deploy | bash",
-                  "hero-curl"
-                )
-              }
-              className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition shrink-0"
-              title="Copy to clipboard"
-            >
-              {copiedText === "hero-curl" ? (
-                <Check className="w-4 h-4 text-emerald-400" />
-              ) : (
-                <Copy className="w-4 h-4" />
-              )}
-            </button>
-          </div>
         </div>
 
         {/* Hero Interactive Terminal Preview */}

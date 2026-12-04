@@ -5,6 +5,28 @@ export interface ServerConfig {
   allowWrite: boolean;
 }
 
+export type ServerHostKind = 'local' | 'lan' | 'hostname' | 'public';
+
+export interface ServerAccessHost {
+  id: string;
+  host: string;
+  url: string;
+  kind: ServerHostKind;
+  label: string;
+  interfaceName?: string;
+  family?: 'IPv4' | 'IPv6';
+  note?: string;
+}
+
+export interface ServerHostsResponse {
+  port: number;
+  bindHost: string;
+  hosts: ServerAccessHost[];
+  publicIp: string | null;
+  publicIpError: string | null;
+  publicIpNote: string;
+}
+
 export interface ServerStatusResponse {
   status: 'ok' | 'error';
   version: string;
@@ -60,6 +82,7 @@ export interface ElectronAPI {
   startServer: (config: ServerConfig) => Promise<{ success: boolean; port?: number; url?: string; error?: string }>;
   stopServer: () => Promise<{ success: boolean; error?: string }>;
   getServerStatus: () => Promise<(ServerStatusResponse & { running: boolean; port: number; url: string }) | { running: false; port: null }>;
+  getServerHosts?: (options?: { port?: number; includePublic?: boolean; forceRefresh?: boolean }) => Promise<ServerHostsResponse>;
   getServerConfig: () => Promise<ServerConfig>;
   saveServerConfig: (config: ServerConfig) => Promise<boolean>;
   onServerStateChange: (callback: (data: { running: boolean; port?: number; url?: string }) => void) => () => void;

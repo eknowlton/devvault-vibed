@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Linking,
   Modal,
@@ -13,12 +13,25 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
-import { ServerConfig, ServerStatusResponse } from '../types/server';
+import {
+  ServerAccessHost,
+  ServerConfig,
+  ServerHostKind,
+  ServerHostsResponse,
+  ServerStatusResponse,
+} from '../types/server';
 import {
   getStoredServerConfig,
   persistServerConfig,
 } from '../storage/snippetStorage';
 import { copyToClipboard } from '../utils/clipboard';
+import {
+  applyPortToHosts,
+  buildBrowserFallbackHosts,
+  fetchPublicIpClientFallback,
+  formatAccessHostUrl,
+  PUBLIC_IP_FIREWALL_NOTE,
+} from '../utils/serverHosts';
 
 interface ServerModalProps {
   visible: boolean;
@@ -44,11 +57,87 @@ export const ServerModal: React.FC<ServerModalProps> = ({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState(false);
   const [desktopPlatform, setDesktopPlatform] = useState<'win32' | 'linux' | 'darwin' | null>(null);
+  const [hostsInfo, setHostsInfo] = useState<ServerHostsResponse | null>(null);
+  const [isLoadingHosts, setIsLoadingHosts] = useState(false);
+  const [selectedHost, setSelectedHost] = useState<string>('localhost');
+  const hostsRequestIdRef = useRef(0);
 
   const isDesktop =
     Platform.OS === 'web' &&
     typeof window !== 'undefined' &&
     Boolean(window.electronAPI?.isElectron);
+
+  const loadAccessibleHosts = async (portNum: number, forceRefresh = false) => {
+    const requestId = ++hostsRequestIdRef.current;
+    setIsLoadingHosts(true);
+
+    const browserHost =
+      Platform.OS === 'web' && typeof window !== 'undefined'
+        ? window.location.hostname
+        : undefined;
+
+    setHostsInfo((prev) => prev ?? buildBrowserFallbackHosts(portNum, browserHost));
+
+    try {
+      if (isDesktop && window.electronAPI?.getServerHosts) {
+        const res = await window.electronAPI.getServerHosts({
+          port: portNum,
+          includePublic: true,
+          forceRefresh,
+        });
+        if (requestId === hostsRequestIdRef.current && res) {
+          setHostsInfo(res);
+          return;
+        }
+      }
+
+      const candidateUrls = [`http://localhost:${portNum}/api/server/hosts${forceRefresh ? '?refresh=true' : ''}`];
+      if (
+        browserHost &&
+        browserHost.toLowerCase() !== 'localhost' &&
+        browserHost !== '127.0.0.1' &&
+        browserHost !== '::1'
+      ) {
+        candidateUrls.push(
+          `http://${browserHost}:${portNum}/api/server/hosts${forceRefresh ? '?refresh=true' : ''}`
+        );
+      }
+
+      for (const hostsUrl of candidateUrls) {
+        try {
+          const res = await fetch(hostsUrl, {
+            method: 'GET',
+            signal: AbortSignal.timeout ? AbortSignal.timeout(3500) : undefined,
+          });
+          if (res.ok) {
+            const data: ServerHostsResponse = await res.json();
+            if (requestId === hostsRequestIdRef.current && Array.isArray(data?.hosts)) {
+              setHostsInfo(data);
+              return;
+            }
+          }
+        } catch {
+          // Server may not be started yet; fall through to client-side fallback
+        }
+      }
+
+      const publicRes = await fetchPublicIpClientFallback(2500);
+      if (requestId === hostsRequestIdRef.current) {
+        setHostsInfo(
+          buildBrowserFallbackHosts(
+            portNum,
+            browserHost,
+            publicRes.ip,
+            publicRes.error
+          )
+        );
+      }
+    } finally {
+      if (requestId === hostsRequestIdRef.current) {
+        setIsLoadingHosts(false);
+      }
+    }
+  };
 
   // Load config and platform on open
   useEffect(() => {
@@ -57,6 +146,7 @@ export const ServerModal: React.FC<ServerModalProps> = ({
       getStoredServerConfig().then((cfg) => {
         setConfig(cfg);
         checkServerHealth(cfg.port);
+        loadAccessibleHosts(cfg.port);
       });
 
       if (isDesktop && window.electronAPI?.getPlatform) {
@@ -70,7 +160,9 @@ export const ServerModal: React.FC<ServerModalProps> = ({
     if (visible && isDesktop && window.electronAPI?.onServerStateChange) {
       const unsubscribe = window.electronAPI.onServerStateChange((data) => {
         if (data.running) {
-          checkServerHealth(data.port || config.port);
+          const activePort = data.port || config.port;
+          checkServerHealth(activePort);
+          loadAccessibleHosts(activePort);
         } else {
           setServerStatus(null);
         }
@@ -135,6 +227,7 @@ export const ServerModal: React.FC<ServerModalProps> = ({
       // Small delay for socket initialization, then check health
       setTimeout(async () => {
         await checkServerHealth(updatedConfig.port);
+        loadAccessibleHosts(updatedConfig.port);
         setIsStarting(false);
       }, 300);
     } catch (err: any) {
@@ -189,6 +282,7 @@ export const ServerModal: React.FC<ServerModalProps> = ({
     setSaveMessage(true);
     setTimeout(() => setSaveMessage(false), 2000);
     checkServerHealth(config.port);
+    loadAccessibleHosts(config.port);
   };
 
   const handleOpenBrowser = async () => {
@@ -211,14 +305,55 @@ export const ServerModal: React.FC<ServerModalProps> = ({
   const serverPort = config.port || 4141;
   const startCommand = `npm run api:start`;
 
-  const curlCommands = `curl -s http://localhost:${serverPort}/api/commands`;
-  const curlRecipes = `curl -s http://localhost:${serverPort}/api/recipes`;
-  const curlPublic = `curl -s http://localhost:${serverPort}/api/snippets`;
-  const curlSearch = `curl -s "http://localhost:${serverPort}/api/snippets/search?q=docker"`;
-  const curlRaw = `curl -s http://localhost:${serverPort}/api/raw/seed-git-undo-commit`;
+  const displayHosts: ServerAccessHost[] = hostsInfo?.hosts
+    ? applyPortToHosts(hostsInfo.hosts, serverPort)
+    : buildBrowserFallbackHosts(serverPort).hosts;
+
+  const activeHostInList = displayHosts.some((h) => h.host === selectedHost);
+  const effectiveHost = activeHostInList ? selectedHost : 'localhost';
+  const recipeBaseUrl = formatAccessHostUrl(effectiveHost, serverPort);
+
+  const curlCommands = `curl -s ${recipeBaseUrl}/api/commands`;
+  const curlRecipes = `curl -s ${recipeBaseUrl}/api/recipes`;
+  const curlPublic = `curl -s ${recipeBaseUrl}/api/snippets`;
+  const curlSearch = `curl -s "${recipeBaseUrl}/api/snippets/search?q=docker"`;
+  const curlRaw = `curl -s ${recipeBaseUrl}/api/raw/seed-git-undo-commit`;
   const curlAuth = config.apiKey
-    ? `curl -s -H "Authorization: Bearer ${config.apiKey}" http://localhost:${serverPort}/api/snippets`
-    : `curl -s -H "Authorization: Bearer YOUR_API_KEY" http://localhost:${serverPort}/api/snippets`;
+    ? `curl -s -H "Authorization: Bearer ${config.apiKey}" ${recipeBaseUrl}/api/snippets`
+    : `curl -s -H "Authorization: Bearer YOUR_API_KEY" ${recipeBaseUrl}/api/snippets`;
+
+  const getHostBadgeStyle = (kind: ServerHostKind) => {
+    switch (kind) {
+      case 'local':
+        return {
+          bg: 'rgba(63, 185, 80, 0.16)',
+          border: 'rgba(63, 185, 80, 0.4)',
+          text: colors.accentGreen,
+          tag: 'LOCAL',
+        };
+      case 'lan':
+        return {
+          bg: 'rgba(88, 166, 255, 0.16)',
+          border: 'rgba(88, 166, 255, 0.4)',
+          text: colors.primary,
+          tag: 'LAN',
+        };
+      case 'hostname':
+        return {
+          bg: 'rgba(210, 168, 255, 0.16)',
+          border: 'rgba(210, 168, 255, 0.4)',
+          text: colors.accentPurple,
+          tag: 'HOST',
+        };
+      case 'public':
+        return {
+          bg: 'rgba(240, 136, 62, 0.16)',
+          border: 'rgba(240, 136, 62, 0.45)',
+          text: colors.accentOrange,
+          tag: 'PUBLIC IP',
+        };
+    }
+  };
 
   const getPlatformLabel = () => {
     if (desktopPlatform === 'win32') return 'Windows Desktop Edition';
@@ -401,6 +536,141 @@ export const ServerModal: React.FC<ServerModalProps> = ({
               )}
             </View>
 
+            {/* Accessible Hosts & Network Endpoints */}
+            <View style={styles.hostsCard}>
+              <View style={styles.hostsHeader}>
+                <View style={styles.hostsTitleRow}>
+                  <Ionicons name="globe-outline" size={16} color={colors.primary} />
+                  <View>
+                    <Text style={styles.hostsTitle}>ACCESSIBLE HOSTS</Text>
+                    <Text style={styles.hostsSubtitle}>
+                      {serverStatus
+                        ? `Actively listening on 0.0.0.0:${serverPort}`
+                        : `Hosts available when server is enabled on port ${serverPort}`}
+                    </Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  style={styles.refreshBtn}
+                  onPress={() => loadAccessibleHosts(serverPort, true)}
+                  disabled={isLoadingHosts}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name="refresh"
+                    size={13}
+                    color={colors.primary}
+                    style={isLoadingHosts ? styles.rotating : undefined}
+                  />
+                  <Text style={styles.refreshBtnText}>
+                    {isLoadingHosts ? 'Scanning...' : 'Refresh Hosts'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.hostsList}>
+                {displayHosts.map((item) => {
+                  const badge = getHostBadgeStyle(item.kind);
+                  const isSelected = effectiveHost === item.host;
+                  const copyId = `host-${item.id}`;
+                  return (
+                    <View
+                      key={item.id}
+                      style={[styles.hostRow, isSelected && styles.hostRowSelected]}
+                    >
+                      <TouchableOpacity
+                        style={styles.hostRowLeft}
+                        onPress={() => setSelectedHost(item.host)}
+                        activeOpacity={0.75}
+                      >
+                        <View style={styles.hostMetaRow}>
+                          <View
+                            style={[
+                              styles.hostKindBadge,
+                              { backgroundColor: badge.bg, borderColor: badge.border },
+                            ]}
+                          >
+                            <Text style={[styles.hostKindText, { color: badge.text }]}>
+                              {badge.tag}
+                            </Text>
+                          </View>
+                          <Text style={styles.hostLabel} numberOfLines={1}>
+                            {item.label}
+                          </Text>
+                          {isSelected && (
+                            <View style={styles.hostSelectedBadge}>
+                              <Text style={styles.hostSelectedBadgeText}>RECIPES</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.hostUrlText} selectable>
+                          {item.url}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.copySnippetBtn}
+                        onPress={() => handleCopyCommand(item.url, copyId)}
+                        activeOpacity={0.7}
+                      >
+                        <Ionicons
+                          name={copiedKey === copyId ? 'checkmark' : 'copy-outline'}
+                          size={15}
+                          color={
+                            copiedKey === copyId
+                              ? colors.accentGreen
+                              : colors.textSecondary
+                          }
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+
+                {isLoadingHosts && !hostsInfo?.publicIp && (
+                  <View style={styles.hostStatusRow}>
+                    <Ionicons name="cloud-outline" size={14} color={colors.textMuted} />
+                    <Text style={styles.hostStatusText}>
+                      Detecting public IP address...
+                    </Text>
+                  </View>
+                )}
+
+                {!isLoadingHosts && !hostsInfo?.publicIp && (
+                  <View style={styles.hostStatusRow}>
+                    <Ionicons
+                      name="cloud-offline-outline"
+                      size={14}
+                      color={colors.textMuted}
+                    />
+                    <Text style={styles.hostStatusText}>
+                      Public IP unavailable (
+                      {hostsInfo?.publicIpError || 'offline or lookup blocked'})
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Public IP Firewall & Network Configuration Warning */}
+              <View style={styles.publicIpNoticeBox}>
+                <Ionicons
+                  name="warning-outline"
+                  size={16}
+                  color={colors.accentYellow}
+                />
+                <View style={styles.publicIpNoticeContent}>
+                  <Text style={styles.publicIpNoticeTitle}>
+                    Public IP & Network Firewall Note
+                  </Text>
+                  <Text style={styles.publicIpNoticeDesc}>
+                    {hostsInfo?.publicIpNote || PUBLIC_IP_FIREWALL_NOTE}
+                    {!isDesktop && !serverStatus
+                      ? ' Start the API server or use the Desktop edition to detect all local LAN interfaces.'
+                      : ''}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
             {/* Public vs Private Information Notice */}
             <View style={styles.privacyNoticeBox}>
               <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} />
@@ -495,7 +765,12 @@ export const ServerModal: React.FC<ServerModalProps> = ({
 
             {/* API Endpoints & Curl Recipes */}
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>API ENDPOINTS & TERMINAL RECIPES</Text>
+              <View style={styles.recipesHeaderRow}>
+                <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>
+                  API ENDPOINTS & TERMINAL RECIPES
+                </Text>
+                <Text style={styles.recipesTargetHost}>{recipeBaseUrl}</Text>
+              </View>
 
               {/* Endpoint 1: Commands */}
               <View style={styles.recipeCard}>
@@ -1125,5 +1400,161 @@ const styles = StyleSheet.create({
   },
   copySnippetBtn: {
     padding: 4,
+  },
+  // Accessible Hosts Section
+  hostsCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.025)',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    padding: 14,
+    marginBottom: 16,
+  },
+  hostsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  hostsTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+    minWidth: 200,
+  },
+  hostsTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    fontFamily: 'monospace',
+    letterSpacing: 0.8,
+  },
+  hostsSubtitle: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 1,
+  },
+  hostsList: {
+    gap: 8,
+    marginBottom: 10,
+  },
+  hostRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.codeBg,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.codeBorder,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  hostRowSelected: {
+    borderColor: 'rgba(88, 166, 255, 0.55)',
+    backgroundColor: 'rgba(88, 166, 255, 0.06)',
+  },
+  hostRowLeft: {
+    flex: 1,
+    minWidth: 0,
+  },
+  hostMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 3,
+    flexWrap: 'wrap',
+  },
+  hostKindBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  hostKindText: {
+    fontSize: 9,
+    fontWeight: '700',
+    fontFamily: 'monospace',
+  },
+  hostLabel: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    flexShrink: 1,
+  },
+  hostSelectedBadge: {
+    backgroundColor: 'rgba(88, 166, 255, 0.16)',
+    borderRadius: 4,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
+  hostSelectedBadgeText: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: colors.primary,
+    fontFamily: 'monospace',
+  },
+  hostUrlText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    fontFamily: 'monospace',
+  },
+  hostStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+  },
+  hostStatusText: {
+    fontSize: 11,
+    color: colors.textMuted,
+    fontFamily: 'monospace',
+    flex: 1,
+  },
+  publicIpNoticeBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: 'rgba(210, 153, 34, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(210, 153, 34, 0.35)',
+    borderRadius: 6,
+    padding: 10,
+  },
+  publicIpNoticeContent: {
+    flex: 1,
+  },
+  publicIpNoticeTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.accentYellow,
+    fontFamily: 'monospace',
+    marginBottom: 2,
+  },
+  publicIpNoticeDesc: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    lineHeight: 16,
+  },
+  recipesHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 10,
+  },
+  recipesTargetHost: {
+    fontSize: 11,
+    color: colors.primary,
+    fontFamily: 'monospace',
   },
 });

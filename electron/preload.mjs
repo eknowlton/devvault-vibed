@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   startServer: (config) => ipcRenderer.invoke('server:start', config),
   stopServer: () => ipcRenderer.invoke('server:stop'),
   getServerStatus: () => ipcRenderer.invoke('server:status'),
+  getServerHosts: (options) => ipcRenderer.invoke('server:getHosts', options),
   getServerConfig: () => ipcRenderer.invoke('server:getConfig'),
   saveServerConfig: (config) => ipcRenderer.invoke('server:saveConfig', config),
 

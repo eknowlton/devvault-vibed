@@ -23,6 +23,7 @@ const testSuites = [
   { name: 'IDE Code Snippet Social Cards', file: 'tests/testCodeSnippetCard.mjs' },
   { name: 'SVG Card XML Well-Formedness', file: 'tests/validateSvgXml.mjs' },
   { name: 'Programmatic Embedded API Server', file: 'tests/testEmbeddedServer.mjs' },
+  { name: 'API Server Accessible Hosts', file: 'tests/testServerHosts.mjs' },
   { name: 'App-Wide Environments & Variables', file: 'tests/testEnvironmentVariables.mjs' },
   { name: 'Electron Window & Menu Bar Config', file: 'tests/testElectronWindowConfig.mjs' },
   { name: 'Next.js Landing & Cloudflare Pages', file: 'tests/testLandingConfig.mjs' },

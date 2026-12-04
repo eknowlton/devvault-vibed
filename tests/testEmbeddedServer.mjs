@@ -37,6 +37,22 @@ async function runTests() {
   assert.strictEqual(healthJson.requiresAuth, true, 'Authentication requirement should match config');
   console.log('✔ Test 3 Passed: Live HTTP GET /api/health returned valid metadata');
 
+  // Test 3b: HTTP Accessible Hosts endpoint check
+  const hostsRes = await fetch(`http://localhost:${testPort}/api/server/hosts?includePublic=false`);
+  assert.strictEqual(hostsRes.status, 200, 'Hosts endpoint should return 200');
+  const hostsJson = await hostsRes.json();
+  assert.strictEqual(hostsJson.port, testPort, 'Hosts response should match running port');
+  assert.ok(Array.isArray(hostsJson.hosts) && hostsJson.hosts.length >= 1, 'Hosts response must include host entries');
+  assert.ok(
+    hostsJson.hosts.some((h) => h.url === `http://localhost:${testPort}`),
+    'Hosts response must include localhost URL'
+  );
+  assert.ok(
+    typeof hostsJson.publicIpNote === 'string' && hostsJson.publicIpNote.toLowerCase().includes('firewall'),
+    'Hosts response must include firewall/network note for public IP'
+  );
+  console.log('✔ Test 3b Passed: Live HTTP GET /api/server/hosts returned accessible host list');
+
   // Test 4: Programmatic stop
   const stopped = await stopApiServer();
   assert.strictEqual(stopped, true, 'stopApiServer should return true');

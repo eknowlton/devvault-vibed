@@ -7,6 +7,7 @@ import {
   startApiServer,
   stopApiServer,
   getApiServerStatus,
+  getAccessibleHosts,
 } from '../server/apiServer.mjs';
 import {
   APP_PROTOCOL,
@@ -367,6 +368,18 @@ ipcMain.handle('server:stop', async () => {
 
 ipcMain.handle('server:status', async () => {
   return getApiServerStatus();
+});
+
+ipcMain.handle('server:getHosts', async (_event, options = {}) => {
+  const status = getApiServerStatus();
+  const cfg = loadServerConfig();
+  const port = Number(options?.port) || (status.running && status.port) || cfg.port || 4141;
+  return getAccessibleHosts({
+    port,
+    bindHost: '0.0.0.0',
+    includePublic: options?.includePublic !== false,
+    forceRefresh: Boolean(options?.forceRefresh),
+  });
 });
 
 ipcMain.handle('server:getConfig', async () => {
