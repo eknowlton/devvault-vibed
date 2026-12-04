@@ -31,6 +31,10 @@ import {
   exportSvgAsRasterDownload,
   exportSvgAsWebmDownload,
 } from '../utils/socialMediaExporter';
+import {
+  buildLinkedInCodeShareUrl,
+  buildTwitterCodeShareUrl,
+} from '../utils/socialShareFormatter';
 
 interface CodeSnippetCardModalProps {
   visible: boolean;
@@ -133,16 +137,24 @@ const CodeSnippetCardContent: React.FC<CodeSnippetCardContentProps> = ({
   };
 
   const handleShareTwitter = () => {
-    const descText = description ? `\n\n💡 ${description}` : '';
-    const text = `📄 ${snippet.title} (${filename})${descText}\n\n\`\`\`${snippet.language}\n${snippet.content.slice(0, 160)}${snippet.content.length > 160 ? '...' : ''}\n\`\`\`\n\n#DevVault #Coding #WebDev`;
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+    const url = buildTwitterCodeShareUrl({
+      title: snippet.title,
+      filename,
+      language: snippet.language,
+      description,
+      code: snippet.content,
+    });
     Linking.openURL(url).catch(() => {});
   };
 
   const handleShareLinkedIn = () => {
-    const descText = description ? `\n\n💡 ${description}` : '';
-    const text = `📄 ${snippet.title} (${filename})${descText}\n\n${snippet.content}`;
-    const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://github.com')}&summary=${encodeURIComponent(text)}`;
+    const url = buildLinkedInCodeShareUrl({
+      title: snippet.title,
+      filename,
+      language: snippet.language,
+      description,
+      code: snippet.content,
+    });
     Linking.openURL(url).catch(() => {});
   };
 

@@ -42,6 +42,7 @@
     "desktop:dev": "electron electron/main.mjs --no-sandbox --dev",
     "build:desktop:dir": "npm run build:web && electron-builder --dir",
     "build:win": "npm run build:web && electron-builder --win",
+    "build:win:store": "npm run build:web && electron-builder --win appx",
     "build:linux": "npm run build:web && electron-builder --linux",
     "build:mac": "npm run build:web && electron-builder --mac",
     "build:all": "npm run build:web && electron-builder -wlm",
@@ -80,6 +81,19 @@
         "zip"
       ],
       "icon": "assets/icon.ico",
+      "artifactName": "${productName}-${version}-win-${arch}.${ext}"
+    },
+    "appx": {
+      "applicationId": "DevVault",
+      "identityName": "com.01a.devvault",
+      "publisher": "CN=00000000-0000-0000-0000-000000000000",
+      "publisherDisplayName": "Ethan Knowlton",
+      "displayName": "DevVault",
+      "backgroundColor": "#0d1117",
+      "showNameOnTiles": true,
+      "languages": [
+        "en-US"
+      ],
       "artifactName": "${productName}-${version}-win-${arch}.${ext}"
     },
     "nsis": {

@@ -65,6 +65,7 @@ autoUpdater.allowPrerelease = false;
 function isAutomaticUpdateSupported() {
   if (!app.isPackaged) return false;
   if (process.platform === 'win32') {
+    if (process.windowsStore) return false;
     return !process.env.PORTABLE_EXECUTABLE_DIR;
   }
   return process.platform === 'linux' && Boolean(process.env.APPIMAGE);
@@ -81,7 +82,9 @@ async function checkForAppUpdates() {
   if (!isAutomaticUpdateSupported()) {
     const message = !app.isPackaged
       ? 'Automatic updates are available in packaged desktop builds.'
-      : 'Automatic updates are available for the Windows installer and Linux AppImage. Download the latest release for this installation type.';
+      : process.windowsStore
+        ? 'Updates for Microsoft Store installations are managed automatically by the Microsoft Store.'
+        : 'Automatic updates are available for the Windows installer and Linux AppImage. Download the latest release for this installation type.';
     publishUpdateState({
       status: 'unsupported',
       currentVersion: app.getVersion(),

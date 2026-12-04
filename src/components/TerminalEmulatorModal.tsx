@@ -28,6 +28,10 @@ import {
   exportSvgAsRasterDownload,
   exportTerminalWebmDownload,
 } from '../utils/socialMediaExporter';
+import {
+  buildLinkedInTerminalShareUrl,
+  buildTwitterTerminalShareUrl,
+} from '../utils/socialShareFormatter';
 
 interface TerminalEmulatorModalProps {
   visible: boolean;
@@ -281,16 +285,24 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
   };
 
   const handleShareTwitter = () => {
-    const commentStr = comment.trim() ? `# ${comment.trim()}\n` : '';
-    const text = `⚡ ${title}\n\n${commentStr}${prompt.trimEnd()} ${command}\n\n${expectedOutput.slice(0, 100)}...\n\n#DevVault #Terminal #CLI`;
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+    const url = buildTwitterTerminalShareUrl({
+      title,
+      prompt: renderTemplateForPreview(prompt),
+      command,
+      output: renderTemplateForPreview(expectedOutput),
+      comment: renderTemplateForPreview(comment),
+    });
     Linking.openURL(url).catch(() => {});
   };
 
   const handleShareLinkedIn = () => {
-    const commentStr = comment.trim() ? `# ${comment.trim()}\n` : '';
-    const text = `⚡ ${title}\n\n${commentStr}${prompt.trimEnd()} ${command}\n\n${expectedOutput}`;
-    const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://github.com')}&summary=${encodeURIComponent(text)}`;
+    const url = buildLinkedInTerminalShareUrl({
+      title,
+      prompt: renderTemplateForPreview(prompt),
+      command,
+      output: renderTemplateForPreview(expectedOutput),
+      comment: renderTemplateForPreview(comment),
+    });
     Linking.openURL(url).catch(() => {});
   };
 

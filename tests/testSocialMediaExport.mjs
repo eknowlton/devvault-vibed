@@ -11,7 +11,16 @@ import {
   encodeSvgDataUrl,
 } from '../src/utils/socialMediaExporter.ts';
 import { generateSvgTerminalCard } from '../src/utils/terminalCardFormatter.ts';
-import { generateSvgCodeCard } from '../src/utils/codeSnippetCardFormatter.ts';
+import {
+  formatMarkdownCodeCard,
+  generateSvgCodeCard,
+} from '../src/utils/codeSnippetCardFormatter.ts';
+import {
+  buildLinkedInCodeShareUrl,
+  buildLinkedInTerminalShareUrl,
+  buildTwitterCodeShareUrl,
+  buildTwitterTerminalShareUrl,
+} from '../src/utils/socialShareFormatter.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -106,6 +115,63 @@ console.log('Testing Social Media & Emulation Export Formats (PNG, JPEG, WEBP, W
     'CodeSnippetCardModal.tsx must support WEBM video export'
   );
   console.log('✔ Test 4 Passed: TerminalEmulatorModal & CodeSnippetCardModal export only PNG/JPEG/WEBP/WEBM.');
+}
+
+// Test 5: Social sharing URLs & formatting (X/Twitter and LinkedIn)
+{
+  const xCodeUrl = buildTwitterCodeShareUrl({
+    title: 'FastAPI Health Check',
+    filename: 'health.py',
+    language: 'python',
+    description: 'Liveness probe endpoint',
+    code: '@app.get("/health")\ndef health():\n    return {"status": "ok"}\n' + 'x'.repeat(300),
+  });
+  const xParsed = new URL(xCodeUrl);
+  assert.strictEqual(xParsed.origin + xParsed.pathname, 'https://x.com/intent/tweet');
+  const xText = xParsed.searchParams.get('text') || '';
+  const xHashtags = xParsed.searchParams.get('hashtags') || '';
+  assert.ok(!xText.includes('```'), 'X/Twitter share text must not contain literal Markdown ``` fences');
+  assert.ok(xHashtags.includes('DevVault'), 'X/Twitter share URL must use hashtags query param');
+  const tagLength = xHashtags.split(',').reduce((sum, t) => sum + t.length + 2, 0);
+  assert.ok(xText.length + tagLength <= 280, `X/Twitter tweet must fit within 280 chars (got ${xText.length + tagLength})`);
+
+  const liCodeUrl = buildLinkedInCodeShareUrl({
+    title: 'FastAPI Health Check',
+    filename: 'health.py',
+    language: 'python',
+    code: '@app.get("/health")\ndef health():\n    return {"status": "ok"}',
+  });
+  const liParsed = new URL(liCodeUrl);
+  assert.strictEqual(liParsed.origin + liParsed.pathname, 'https://www.linkedin.com/feed/');
+  assert.strictEqual(liParsed.searchParams.get('shareActive'), 'true', 'LinkedIn share URL must set shareActive=true');
+  assert.ok(liParsed.searchParams.get('text')?.includes('FastAPI Health Check'), 'LinkedIn share URL must include formatted snippet text');
+
+  const xTermUrl = buildTwitterTerminalShareUrl({
+    title: 'Docker Logs',
+    prompt: '$',
+    command: 'docker logs -f api',
+    output: '',
+  });
+  const xTermText = new URL(xTermUrl).searchParams.get('text') || '';
+  assert.ok(!xTermText.endsWith('...'), 'Empty terminal output must not append trailing ellipsis');
+
+  const liTermUrl = buildLinkedInTerminalShareUrl({
+    title: 'Docker Logs',
+    prompt: '$',
+    command: 'docker logs -f api',
+    output: 'Listening on :8080',
+  });
+  assert.ok(new URL(liTermUrl).searchParams.get('text')?.includes('Listening on :8080'), 'LinkedIn terminal share must include output');
+
+  const mdWithNestedTicks = formatMarkdownCodeCard({
+    title: 'Markdown Example',
+    code: '```ts\nconst a = 1;\n```',
+    language: 'markdown',
+    filename: 'example.md',
+  });
+  assert.ok(mdWithNestedTicks.includes('````markdown'), 'Markdown formatter must use 4-backtick fence when code contains ```');
+
+  console.log('✔ Test 5 Passed: Social sharing URLs, params, and code formatting verified.');
 }
 
 console.log('\nAll Social Media & Emulation Export tests passed successfully!');

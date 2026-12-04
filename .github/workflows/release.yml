@@ -20,6 +20,11 @@ on:
         type: boolean
         required: false
         default: false
+      publish_msstore:
+        description: 'Submit Windows .appx build to Microsoft Store (requires Partner Center secrets)'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -227,3 +232,122 @@ jobs:
               sleep 3
             done
           done
+
+  # Stage 4: Build & submit Windows AppX package to Microsoft Store (only when secrets are configured)
+  publish-msstore:
+    name: Publish to Microsoft Store
+    needs: [test, build]
+    if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.publish_msstore != false }}
+    runs-on: windows-latest
+
+    steps:
+      - name: Check Microsoft Store Secrets
+        id: check
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          MSSTORE_APP_ID: ${{ secrets.MSSTORE_APP_ID }}
+        run: |
+          if (-not $env:MSSTORE_TENANT_ID -or -not $env:MSSTORE_SELLER_ID -or -not $env:MSSTORE_CLIENT_ID -or -not $env:MSSTORE_CLIENT_SECRET -or -not $env:MSSTORE_APP_ID) {
+            Write-Host "Microsoft Store Partner Center secrets not configured; skipping Store build and submission."
+            "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Checkout Code
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: 'npm'
+
+      - name: Install Dependencies
+        if: steps.check.outputs.enabled == 'true'
+        run: npm ci || npm install
+
+      - name: Sync Release Version from Tag
+        if: steps.check.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag_name }}"
+          if [ -z "$TAG" ] && [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          if [ -n "$TAG" ]; then
+            CLEAN_VER="${TAG#v}"
+            CLEAN_VER="${CLEAN_VER%%-*}"
+            if [[ "$CLEAN_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              node -e "
+                const fs = require('fs');
+                const ver = '$CLEAN_VER';
+                for (const file of ['package.json', 'package-lock.json']) {
+                  if (fs.existsSync(file)) {
+                    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+                    data.version = ver;
+                    if (data.packages && data.packages['']) data.packages[''].version = ver;
+                    fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+                  }
+                }
+                if (fs.existsSync('app.json')) {
+                  const appCfg = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+                  if (appCfg.expo) appCfg.expo.version = ver;
+                  fs.writeFileSync('app.json', JSON.stringify(appCfg, null, 2) + '\n');
+                }
+              "
+            fi
+          fi
+
+      - name: Build Microsoft Store AppX Package
+        if: steps.check.outputs.enabled == 'true'
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          MSSTORE_IDENTITY_NAME: ${{ secrets.MSSTORE_IDENTITY_NAME }}
+          MSSTORE_PUBLISHER: ${{ secrets.MSSTORE_PUBLISHER }}
+          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ secrets.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          APPX_FLAGS=""
+          if [ -n "$MSSTORE_IDENTITY_NAME" ]; then
+            APPX_FLAGS="$APPX_FLAGS --config.appx.identityName=$MSSTORE_IDENTITY_NAME"
+          fi
+          if [ -n "$MSSTORE_PUBLISHER" ]; then
+            APPX_FLAGS="$APPX_FLAGS --config.appx.publisher=$MSSTORE_PUBLISHER"
+          fi
+          if [ -n "$MSSTORE_PUBLISHER_DISPLAY_NAME" ]; then
+            APPX_FLAGS="$APPX_FLAGS --config.appx.publisherDisplayName=$MSSTORE_PUBLISHER_DISPLAY_NAME"
+          fi
+          npm run build:win:store -- --publish never $APPX_FLAGS
+
+      - name: Setup Microsoft Store CLI
+        if: steps.check.outputs.enabled == 'true'
+        uses: microsoft/setup-msstore-cli@v1
+
+      - name: Publish AppX to Microsoft Store
+        if: steps.check.outputs.enabled == 'true'
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          MSSTORE_APP_ID: ${{ secrets.MSSTORE_APP_ID }}
+        run: |
+          $appx = Get-ChildItem -Path "release" -Filter "*.appx" | Select-Object -First 1
+          if (-not $appx) {
+            Write-Error "No .appx package found in release/"
+            exit 1
+          }
+          msstore reconfigure `
+            --tenantId $env:MSSTORE_TENANT_ID `
+            --sellerId $env:MSSTORE_SELLER_ID `
+            --clientId $env:MSSTORE_CLIENT_ID `
+            --clientSecret $env:MSSTORE_CLIENT_SECRET
+          msstore publish $appx.FullName -a $env:MSSTORE_APP_ID

@@ -203,4 +203,24 @@ assert.ok(
 
 console.log('✔ Test 3 Passed: Windows NSIS installer options, shortcuts, GitHub CI build checks, and icons verified.');
 
+// 4. Validate Microsoft Store (AppX) packaging, CI publish job, and Store tile assets
+assert.ok(pkg.scripts?.['build:win:store'], 'package.json must have build:win:store script');
+assert.ok(!pkg.build?.win?.target?.includes('appx'), 'package.json build.win default targets must not require appx so standard releases work without Store config');
+assert.ok(pkg.build?.appx?.identityName && pkg.build?.appx?.publisher, 'package.json build.appx must configure identityName and publisher');
+
+for (const tileAsset of ['StoreLogo.png', 'Square44x44Logo.png', 'Square150x150Logo.png', 'Wide310x150Logo.png']) {
+  const tilePath = path.join(rootDir, 'build', 'appx', tileAsset);
+  assert.ok(fs.existsSync(tilePath), `Missing Microsoft Store tile asset: build/appx/${tileAsset}`);
+}
+
+assert.ok(workflowContent.includes('publish-msstore:'), 'release.yml must define publish-msstore job');
+assert.ok(workflowContent.includes('build:win:store'), 'release.yml publish-msstore job must build .appx via build:win:store when enabled');
+assert.ok(workflowContent.includes('microsoft/setup-msstore-cli@v1'), 'release.yml must set up msstore CLI');
+assert.ok(workflowContent.includes('msstore publish'), 'release.yml must publish .appx via msstore CLI');
+
+const mainJsContent = fs.readFileSync(path.join(rootDir, 'electron', 'main.mjs'), 'utf8');
+assert.ok(mainJsContent.includes('process.windowsStore'), 'electron/main.mjs must disable autoUpdater for Microsoft Store installs');
+
+console.log('✔ Test 4 Passed: Microsoft Store AppX packaging, tile assets, CI submission job, and updater guard verified.');
+
 console.log('\nAll Release & Packaging configuration tests passed successfully!\n');
