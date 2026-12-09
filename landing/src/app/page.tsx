@@ -26,6 +26,8 @@ import {
   RefreshCw,
   Eye,
   CheckCircle2,
+  FileCode2,
+  Lock,
 } from "lucide-react";
 
 const DEFAULT_VERSION = "1.0.11";
@@ -603,6 +605,27 @@ export default function LandingPage() {
                 When you activate an environment, every command card, template parameter, and terminal emulator instantly reflects that environment&apos;s active variables.
               </p>
 
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/70">
+                  <div className="font-semibold text-cyan-300 flex items-center space-x-1.5 mb-1">
+                    <FileCode2 className="w-3.5 h-3.5" />
+                    <span>Multi-Format Import &amp; Export</span>
+                  </div>
+                  <p className="text-slate-400 leading-relaxed">
+                    Auto-detect and convert across <code className="text-cyan-300">.env</code>, Shell <code className="text-cyan-300">.sh</code>, JSON, YAML, TOML, PowerShell <code className="text-cyan-300">.ps1</code>, and DevVault profiles with secret redaction.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/70">
+                  <div className="font-semibold text-emerald-300 flex items-center space-x-1.5 mb-1">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Encrypted Team Sharing</span>
+                  </div>
+                  <p className="text-slate-400 leading-relaxed">
+                    Zero-knowledge <code className="text-emerald-300">AES-256-GCM</code> bundles via <code className="text-emerald-300">dvshare:v1:</code> tokens, <code className="text-emerald-300">.dvshare</code> files, or API relay with TTLs &amp; burn-after-read.
+                  </p>
+                </div>
+              </div>
+
               {/* Environment Switcher */}
               <div className="mt-6 flex items-center space-x-3">
                 <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
@@ -817,6 +840,40 @@ export default function LandingPage() {
             </div>
             <div className="mt-4 text-xs font-mono text-cyan-400 flex items-center space-x-1">
               <span>Linux • Windows • macOS</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+
+          {/* Card 9 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-5 group-hover:scale-105 transition">
+                <FileCode2 className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Environment Import &amp; Export</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                Auto-detect, convert, and download or copy environments across <code className="text-amber-300">.env</code>, Shell <code className="text-amber-300">.sh</code>, JSON, YAML, TOML, PowerShell <code className="text-amber-300">.ps1</code>, and DevVault profiles with secret redaction.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-amber-400 flex items-center space-x-1">
+              <span>7 Common File Types</span>
+              <ChevronRight className="w-3 h-3" />
+            </div>
+          </div>
+
+          {/* Card 10 */}
+          <div className="p-6 rounded-2xl border border-slate-800 bg-[#0a0d16] hover:border-slate-700 transition flex flex-col justify-between group">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-5 group-hover:scale-105 transition">
+                <Lock className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Encrypted Team Env Sharing</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                Zero-knowledge <code className="text-emerald-300">AES-256-GCM</code> &amp; <code className="text-emerald-300">PBKDF2</code> bundles shared via <code className="text-emerald-300">dvshare:v1:</code> tokens, <code className="text-emerald-300">.dvshare</code> files, or API relay with TTLs &amp; burn-after-read.
+              </p>
+            </div>
+            <div className="mt-4 text-xs font-mono text-emerald-400 flex items-center space-x-1">
+              <span>Zero-Knowledge E2EE</span>
               <ChevronRight className="w-3 h-3" />
             </div>
           </div>

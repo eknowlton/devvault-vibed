@@ -68,7 +68,10 @@ Developers constantly juggle complex CLI flags (`ffmpeg`, `docker`, `kubectl`, `
 | **📤 Social-Friendly Sharing Cards** | One-tap export to Unicode ASCII terminal boxes, Markdown blocks, Twitter/X & LinkedIn intent shares, and vector SVG images. |
 | **🌐 Peer Vault Importer** | Connect to another developer's DevVault API server to inspect and import commands, recipes, and snippets with strict automated deduplication. |
 | **🔒 Public vs. Private Visibility** | Mark sensitive credentials or internal company commands as `🔒 Private`, while keeping general snippets `🌐 Public`. |
-| **🚀 Embedded REST API Server** | Lightweight Node.js server exposing dedicated endpoints for `/api/commands`, `/api/recipes`, `/api/snippets`, and remote importing. |
+| **🌍 App-Wide Environments** | Define `Development`, `Staging`, `Production`, and custom profiles whose variables auto-resolve across `{{PARAM}}` templates. |
+| **📁 Environment Import, Export & Conversion** | Auto-detect, parse, convert, and download or copy environment variables across `.env`, Shell (`.sh`), JSON, YAML, TOML, PowerShell (`.ps1`), and DevVault profiles with secret redaction and key filtering. |
+| **🔐 Encrypted Team Environment Sharing** | Zero-knowledge end-to-end encrypted sharing using **AES-256-GCM** & **PBKDF2-SHA256** via `dvshare:v1:` tokens, `.dvshare` files, or the embedded API relay with TTLs and burn-after-read. |
+| **🚀 Embedded REST API Server** | Lightweight Node.js server exposing dedicated endpoints for `/api/commands`, `/api/recipes`, `/api/snippets`, `/api/environments/share`, and remote importing. |
 | **⚡ Terminal Dark Aesthetic** | Tokyo Night / Catppuccin-inspired dark theme with glowing neon custom scrollbars and responsive input focus rings. |
 | **💾 Local-First & Backup** | Works 100% offline via AsyncStorage. Single-click JSON backup, export, and restore. |
 
@@ -271,6 +274,10 @@ node server/apiServer.mjs --port=4141 --api-key=mysecret --allow-write
 | `POST`| `/api/snippets` | Create a new snippet | If writes protected |
 | `DELETE`| `/api/snippets/:id` | Delete a snippet | Token required |
 | `POST`| `/api/import/remote` | Import entries from another DevVault server with deduplication | If writes protected |
+| `POST`| `/api/environments/share` | Publish an AES-256-GCM encrypted environment bundle (zero-knowledge relay) | Write / local |
+| `GET` | `/api/environments/share` | List active encrypted environment shares (metadata & fingerprints only) | Token (if set) |
+| `GET` | `/api/environments/share/:id` | Fetch an encrypted environment bundle (deletes immediately if burn-after-read) | No |
+| `DELETE`| `/api/environments/share/:id` | Revoke an encrypted environment share early | Local or token |
 
 ### Terminal Quick Recipes
 
@@ -492,7 +499,13 @@ When a recipe or command template is evaluated, parameters resolve following a c
 - **Sidebar Integration**: Active environment profile switcher in the sidebar and drawer navigation.
 - **In-Modal Environment Switcher**: Switch from `Development` to `Production` directly within the **Parameter Filler Modal** to watch command parameters transform instantly in live preview.
 - **Visual Source Indicators**: Parameter inputs show badges distinguishing `ENV: Development` (green), `DEFAULT` (gray), or `CUSTOM` (blue) values.
-- **Portability (.env & JSON)**: Import `.env` files or JSON objects with one click, or export your environment variables directly to your clipboard.
+- **Multi-Format Import, Export & Conversion**: Auto-detect, parse, convert, copy, and download environment files across **7 common formats**:
+  - `.env` (Dotenv), Shell (`export KEY='value'` `.sh`), JSON (flat key-value), YAML, TOML, PowerShell (`$env:KEY = "value"` `.ps1`), and DevVault Profile (`.devvault-env.json` + multi-environment `.bundle.json`).
+  - Supports **secret redaction** (`none`, `empty`, or `placeholder`), **selective key filtering**, alphabetical key sorting, and merging into an existing profile or creating a new environment on import.
+- **Encrypted Team Environment Sharing (E2EE)**:
+  - **Zero-Knowledge Cryptography**: Encrypt one or multiple environments client-side with **AES-256-GCM** and **PBKDF2-SHA256** (310,000 iterations) using a custom or auto-generated team passphrase.
+  - **Flexible Delivery**: Share via compact `dvshare:v1:` text tokens, downloadable `.dvshare` encrypted bundle files, or publish to the embedded `/api/environments/share` zero-knowledge relay.
+  - **Share Controls**: Configure expiration TTLs (`1 Hour`, `24 Hours`, `7 Days`, or `Never`), **Burn-After-Read** single-fetch deletion, sensitive-key exclusion, sender labels/notes, and bundle fingerprint verification.
 
 ---
 
