@@ -25,6 +25,8 @@ const testSuites = [
   { name: 'Programmatic Embedded API Server', file: 'tests/testEmbeddedServer.mjs' },
   { name: 'API Server Accessible Hosts', file: 'tests/testServerHosts.mjs' },
   { name: 'App-Wide Environments & Variables', file: 'tests/testEnvironmentVariables.mjs' },
+  { name: 'Environment Format Conversion & Import', file: 'tests/testEnvironmentFormats.mjs' },
+  { name: 'Encrypted Team Environment Sharing', file: 'tests/testEnvironmentSharing.mjs' },
   { name: 'Electron Window & Menu Bar Config', file: 'tests/testElectronWindowConfig.mjs' },
   { name: 'Next.js Landing & Cloudflare Pages', file: 'tests/testLandingConfig.mjs' },
   { name: 'Multiplatform Release & Packaging', file: 'tests/testReleaseWorkflowConfig.mjs' },

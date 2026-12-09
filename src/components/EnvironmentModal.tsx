@@ -14,6 +14,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { type AppEnvironment } from '../types/environment';
 import { copyToClipboard } from '../utils/clipboard';
+import { formatVariables, parseEnvironmentContent } from '../utils/environmentFormats';
+import { EnvironmentPortabilityPanel } from './EnvironmentPortabilityPanel';
+import { EnvironmentTeamSharePanel } from './EnvironmentTeamSharePanel';
 
 interface EnvironmentModalProps {
   visible: boolean;
@@ -24,6 +27,7 @@ interface EnvironmentModalProps {
   onSaveEnvironment: (env: AppEnvironment) => Promise<void>;
   onDeleteEnvironment: (id: string) => Promise<void>;
   onResetDefaults: () => Promise<void>;
+  onEnvironmentsUpdated?: (environments: AppEnvironment[], activeId?: string) => void;
 }
 
 const COLOR_PALETTE = [
@@ -51,8 +55,12 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
   onSaveEnvironment,
   onDeleteEnvironment,
   onResetDefaults,
+  onEnvironmentsUpdated,
 }) => {
   const [selectedEnvId, setSelectedEnvId] = useState<string>(activeEnvironmentId);
+  const [activeTab, setActiveTab] = useState<'variables' | 'convert' | 'import' | 'share'>('variables');
+  const [shareSubTab, setShareSubTab] = useState<'send' | 'receive'>('send');
+  const [prefillEncryptedInput, setPrefillEncryptedInput] = useState<string>('');
   const [name, setName] = useState('');
   const [color, setColor] = useState('#3fb950');
   const [description, setDescription] = useState('');
@@ -60,6 +68,13 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
   const [importText, setImportText] = useState('');
   const [showImportBox, setShowImportBox] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  const showFeedback = (msg: { text: string; type: 'success' | 'error' }) => {
+    setFeedbackMsg(msg);
+    setTimeout(() => {
+      setFeedbackMsg((curr) => (curr?.text === msg.text ? null : curr));
+    }, 4000);
+  };
 
   // Sync state when visible or active env changes
   useEffect(() => {
@@ -208,55 +223,35 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
   };
 
   const handleExportEnv = async () => {
-    const lines = variableEntries
-      .filter((e) => e.key.trim())
-      .map((e) => `${e.key.trim()}=${e.value}`);
-    const envContent = `# DevVault Environment: ${name}\n` + lines.join('\n');
+    const varsObj: Record<string, string> = {};
+    for (const entry of variableEntries) {
+      const key = entry.key.trim();
+      if (key) varsObj[key] = entry.value;
+    }
+    const envContent = formatVariables(varsObj, 'dotenv', { name });
     const success = await copyToClipboard(envContent);
     if (success) {
-      setFeedbackMsg({ text: `Exported ${lines.length} variables to clipboard!`, type: 'success' });
-      setTimeout(() => setFeedbackMsg(null), 3000);
+      showFeedback({
+        text: `Exported ${Object.keys(varsObj).length} variables as .env to clipboard!`,
+        type: 'success',
+      });
     }
   };
 
   const handleApplyImport = () => {
     if (!importText.trim()) return;
 
-    const importedVars: Record<string, string> = {};
-    // Check if JSON
-    try {
-      const parsed = JSON.parse(importText);
-      if (typeof parsed === 'object' && parsed !== null) {
-        for (const [k, v] of Object.entries(parsed)) {
-          importedVars[k.toUpperCase().trim()] = String(v);
-        }
-      }
-    } catch {
-      // Parse .env format
-      const lines = importText.split('\n');
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#')) continue;
-        const eqIdx = trimmed.indexOf('=');
-        if (eqIdx > 0) {
-          const k = trimmed.substring(0, eqIdx).trim().toUpperCase();
-          let v = trimmed.substring(eqIdx + 1).trim();
-          if (
-            (v.startsWith('"') && v.endsWith('"')) ||
-            (v.startsWith("'") && v.endsWith("'"))
-          ) {
-            v = v.substring(1, v.length - 1);
-          }
-          importedVars[k] = v;
-        }
-      }
-    }
-
-    const count = Object.keys(importedVars).length;
-    if (count === 0) {
-      setFeedbackMsg({ text: 'No valid variables found in pasted content.', type: 'error' });
+    const parsed = parseEnvironmentContent(importText, 'auto');
+    if (!parsed.success) {
+      setFeedbackMsg({
+        text: parsed.error || 'No valid variables found in pasted content.',
+        type: 'error',
+      });
       return;
     }
+
+    const importedVars = parsed.variables;
+    const count = Object.keys(importedVars).length;
 
     // Merge into entries
     const existingMap = new Map(variableEntries.map((e) => [e.key, e.value]));
@@ -270,7 +265,19 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
     setVariableEntries(mergedEntries);
     setShowImportBox(false);
     setImportText('');
-    setFeedbackMsg({ text: `Imported ${count} variables! Click Save to apply.`, type: 'success' });
+    showFeedback({
+      text: `Parsed ${count} variable(s) (${parsed.detectedFormat})! Click Save Environment to apply.`,
+      type: 'success',
+    });
+  };
+
+  const handlePortabilityUpdated = (updatedEnvs: AppEnvironment[], focusEnvId?: string) => {
+    if (focusEnvId) {
+      setSelectedEnvId(focusEnvId);
+    }
+    if (onEnvironmentsUpdated) {
+      onEnvironmentsUpdated(updatedEnvs);
+    }
   };
 
   const selectedEnv = environments.find((e) => e.id === selectedEnvId);
@@ -301,6 +308,48 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Ionicons name="close" size={22} color={colors.textSecondary} />
             </TouchableOpacity>
+          </View>
+
+          {/* Workspace Mode Tabs */}
+          <View style={styles.modeTabBar}>
+            {[
+              { id: 'variables' as const, label: 'Variables', icon: 'layers-outline' },
+              { id: 'convert' as const, label: 'Convert & Export', icon: 'swap-horizontal-outline' },
+              { id: 'import' as const, label: 'Import File / Text', icon: 'download-outline' },
+              { id: 'share' as const, label: 'Team Share (E2EE)', icon: 'shield-checkmark-outline' },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <TouchableOpacity
+                  key={tab.id}
+                  style={[styles.modeTabBtn, isActive && styles.modeTabBtnActive]}
+                  onPress={() => setActiveTab(tab.id)}
+                >
+                  <Ionicons
+                    name={tab.icon as any}
+                    size={14}
+                    color={
+                      isActive
+                        ? tab.id === 'share'
+                          ? colors.accentGreen
+                          : colors.primary
+                        : colors.textMuted
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.modeTabText,
+                      isActive && {
+                        color: tab.id === 'share' ? colors.accentGreen : colors.primary,
+                        fontWeight: '700',
+                      },
+                    ]}
+                  >
+                    {tab.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
           {/* Feedback banner */}
@@ -415,7 +464,45 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
               </View>
             </View>
 
-            {/* Right Column: Selected Environment Details & Variables Editor */}
+            {/* Right Column: Active Tab Content */}
+            {activeTab === 'convert' ? (
+              <View style={styles.rightPane}>
+                <EnvironmentPortabilityPanel
+                  mode="convert"
+                  selectedEnv={selectedEnv || null}
+                  environments={environments}
+                  onFeedback={showFeedback}
+                  onEnvironmentsUpdated={handlePortabilityUpdated}
+                />
+              </View>
+            ) : activeTab === 'import' ? (
+              <View style={styles.rightPane}>
+                <EnvironmentPortabilityPanel
+                  mode="import"
+                  selectedEnv={selectedEnv || null}
+                  environments={environments}
+                  onFeedback={showFeedback}
+                  onEnvironmentsUpdated={handlePortabilityUpdated}
+                  onSwitchToEncryptedDecrypt={(raw) => {
+                    setPrefillEncryptedInput(raw);
+                    setShareSubTab('receive');
+                    setActiveTab('share');
+                  }}
+                />
+              </View>
+            ) : activeTab === 'share' ? (
+              <View style={styles.rightPane}>
+                <EnvironmentTeamSharePanel
+                  key={`${shareSubTab}-${prefillEncryptedInput.length}`}
+                  selectedEnv={selectedEnv || null}
+                  environments={environments}
+                  initialSubTab={shareSubTab}
+                  prefillEncryptedInput={prefillEncryptedInput}
+                  onFeedback={showFeedback}
+                  onEnvironmentsUpdated={handlePortabilityUpdated}
+                />
+              </View>
+            ) : (
             <ScrollView style={styles.rightPane} contentContainerStyle={styles.rightPaneContent}>
               {/* Form Controls */}
               <View style={styles.formRow}>
@@ -643,6 +730,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                 </TouchableOpacity>
               </View>
             </ScrollView>
+            )}
           </View>
         </View>
       </View>
@@ -704,6 +792,33 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     padding: 4,
+  },
+  modeTabBar: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: 'rgba(255, 255, 255, 0.015)',
+    paddingHorizontal: 12,
+    gap: 4,
+  },
+  modeTabBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  modeTabBtnActive: {
+    borderBottomColor: colors.primary,
+    backgroundColor: 'rgba(88, 166, 255, 0.07)',
+  },
+  modeTabText: {
+    fontSize: 12,
+    fontFamily: 'monospace',
+    color: colors.textMuted,
+    fontWeight: '600',
   },
   feedbackBanner: {
     flexDirection: 'row',

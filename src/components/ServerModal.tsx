@@ -915,6 +915,37 @@ export const ServerModal: React.FC<ServerModalProps> = ({
                   </TouchableOpacity>
                 </View>
               </View>
+
+              {/* Endpoint 7: Encrypted Team Environment Shares */}
+              <View style={styles.recipeCard}>
+                <View style={styles.recipeHeader}>
+                  <View style={[styles.methodBadge, { backgroundColor: 'rgba(63, 185, 80, 0.2)' }]}>
+                    <Text style={[styles.methodText, { color: colors.accentGreen }]}>E2EE</Text>
+                  </View>
+                  <Text style={styles.endpointPath}>/api/environments/share</Text>
+                  <Text style={styles.recipeDesc}>Zero-knowledge AES-256-GCM team env shares</Text>
+                </View>
+                <View style={styles.codeSnippetBox}>
+                  <Text style={styles.codeSnippetText}>
+                    {`curl -s ${recipeBaseUrl}/api/environments/share`}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.copySnippetBtn}
+                    onPress={() =>
+                      handleCopyCommand(
+                        `curl -s ${recipeBaseUrl}/api/environments/share`,
+                        'env-shares'
+                      )
+                    }
+                  >
+                    <Ionicons
+                      name={copiedKey === 'env-shares' ? 'checkmark' : 'copy-outline'}
+                      size={14}
+                      color={copiedKey === 'env-shares' ? colors.accentGreen : colors.textSecondary}
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
             </View>
           </ScrollView>
         </View>

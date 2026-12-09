@@ -211,6 +211,8 @@ function parseBody(req) {
 export function createApiServer(options = {}) {
   const dataFile = options.dataFile || DEFAULT_DATA_FILE;
   const configFile = options.configFile || DEFAULT_CONFIG_FILE;
+  const envSharesFile =
+    options.envSharesFile || path.join(path.dirname(dataFile), 'devvault-env-shares.json');
 
   let port = options.port ?? parseInt(process.env.PORT || '4141', 10);
   let activePort = port;
@@ -257,6 +259,66 @@ export function createApiServer(options = {}) {
       console.error('[DevVault] Error saving snippets:', err.message);
       return false;
     }
+  }
+
+  function loadEnvShares() {
+    if (fs.existsSync(envSharesFile)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(envSharesFile, 'utf8'));
+        if (Array.isArray(parsed)) {
+          const now = Date.now();
+          const active = parsed.filter(
+            (entry) =>
+              entry &&
+              entry.bundle &&
+              (entry.bundle.expiresAt === null ||
+                entry.bundle.expiresAt === undefined ||
+                Number(entry.bundle.expiresAt) > now)
+          );
+          if (active.length !== parsed.length) {
+            saveEnvShares(active);
+          }
+          return active;
+        }
+      } catch {}
+    }
+    return [];
+  }
+
+  function saveEnvShares(shares) {
+    try {
+      const dir = path.dirname(envSharesFile);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(envSharesFile, JSON.stringify(shares, null, 2), 'utf8');
+      return true;
+    } catch (err) {
+      console.error('[DevVault] Error saving encrypted environment shares:', err.message);
+      return false;
+    }
+  }
+
+  function isValidEncryptedEnvBundle(bundle) {
+    return Boolean(
+      bundle &&
+        typeof bundle === 'object' &&
+        bundle.format === 'devvault-encrypted-env' &&
+        bundle.version === 1 &&
+        typeof bundle.id === 'string' &&
+        bundle.id.trim().length > 0 &&
+        bundle.kdf &&
+        bundle.kdf.name === 'PBKDF2' &&
+        typeof bundle.kdf.salt === 'string' &&
+        bundle.cipher &&
+        bundle.cipher.name === 'AES-GCM' &&
+        typeof bundle.cipher.iv === 'string' &&
+        typeof bundle.ciphertext === 'string' &&
+        bundle.ciphertext.length > 0
+    );
+  }
+
+  function isLocalClient(req) {
+    const addr = req.socket?.remoteAddress || '';
+    return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
   }
 
   function isAuthorized(req) {
@@ -796,6 +858,135 @@ export function createApiServer(options = {}) {
       }
     }
 
+    // 18. Zero-Knowledge Encrypted Environment Sharing Endpoints
+    if (pathname === '/api/environments/share' && req.method === 'POST') {
+      const localAllowed = isLocalClient(req) && !apiKey;
+      if (!localAllowed && !allowWrite && !authorized) {
+        return sendJson(res, 403, {
+          error: 'Forbidden: Publishing encrypted environment shares requires write access or authentication token.',
+        });
+      }
+
+      try {
+        const body = await parseBody(req);
+        const bundle = body?.bundle || body;
+        if (!isValidEncryptedEnvBundle(bundle)) {
+          return sendJson(res, 400, {
+            error:
+              'Invalid encrypted environment bundle. Only AES-256-GCM devvault-encrypted-env bundles are accepted.',
+          });
+        }
+
+        if (bundle.expiresAt !== null && bundle.expiresAt !== undefined && Date.now() > Number(bundle.expiresAt)) {
+          return sendJson(res, 400, { error: 'Cannot publish an already-expired bundle.' });
+        }
+
+        const shares = loadEnvShares().filter((s) => s.id !== bundle.id);
+        shares.unshift({
+          id: bundle.id,
+          publishedAt: Date.now(),
+          bundle,
+        });
+        saveEnvShares(shares);
+
+        return sendJson(res, 201, {
+          message: 'Encrypted environment bundle published (zero-knowledge ciphertext only).',
+          id: bundle.id,
+          expiresAt: bundle.expiresAt ?? null,
+          burnAfterRead: Boolean(bundle.burnAfterRead),
+          fingerprint: bundle.fingerprint || '',
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (pathname === '/api/environments/share' && req.method === 'GET') {
+      if (apiKey && !authorized && !isLocalClient(req)) {
+        return sendJson(res, 403, {
+          error: 'Forbidden: Listing active shares requires Bearer token authorization.',
+        });
+      }
+
+      const shares = loadEnvShares().map((entry) => ({
+        id: entry.id,
+        createdAt: entry.bundle.createdAt,
+        expiresAt: entry.bundle.expiresAt ?? null,
+        senderLabel: entry.bundle.senderLabel,
+        burnAfterRead: Boolean(entry.bundle.burnAfterRead),
+        envCount: entry.bundle.envCount || 1,
+        varCount: entry.bundle.varCount || 0,
+        fingerprint: entry.bundle.fingerprint || '',
+      }));
+
+      return sendJson(res, 200, {
+        count: shares.length,
+        shares,
+      });
+    }
+
+    if (pathname.startsWith('/api/environments/share/') && req.method === 'GET') {
+      const id = decodeURIComponent(pathname.replace('/api/environments/share/', '').trim());
+      if (!id) {
+        return sendJson(res, 400, { error: 'Share ID is required.' });
+      }
+
+      const rawShares = fs.existsSync(envSharesFile)
+        ? (() => {
+            try {
+              const p = JSON.parse(fs.readFileSync(envSharesFile, 'utf8'));
+              return Array.isArray(p) ? p : [];
+            } catch {
+              return [];
+            }
+          })()
+        : [];
+
+      const matchIdx = rawShares.findIndex((s) => s && s.id === id);
+      if (matchIdx === -1) {
+        return sendJson(res, 404, { error: `Encrypted environment share '${id}' not found or already consumed.` });
+      }
+
+      const entry = rawShares[matchIdx];
+      const bundle = entry.bundle;
+      if (bundle.expiresAt !== null && bundle.expiresAt !== undefined && Date.now() > Number(bundle.expiresAt)) {
+        const remaining = rawShares.filter((s) => s && s.id !== id);
+        saveEnvShares(remaining);
+        return sendJson(res, 410, { error: 'This encrypted environment share has expired.' });
+      }
+
+      const burnAfterRead = Boolean(bundle.burnAfterRead);
+      if (burnAfterRead) {
+        const remaining = rawShares.filter((s) => s && s.id !== id);
+        saveEnvShares(remaining);
+      }
+
+      return sendJson(res, 200, {
+        id: entry.id,
+        burnAfterRead,
+        remainingReads: burnAfterRead ? 0 : null,
+        bundle,
+      });
+    }
+
+    if (pathname.startsWith('/api/environments/share/') && req.method === 'DELETE') {
+      if (!isLocalClient(req) && !authorized) {
+        return sendJson(res, 403, { error: 'Forbidden: Revoking a share requires local access or authentication token.' });
+      }
+      if (apiKey && !authorized && !isLocalClient(req)) {
+        return sendJson(res, 403, { error: 'Forbidden' });
+      }
+
+      const id = decodeURIComponent(pathname.replace('/api/environments/share/', '').trim());
+      const shares = loadEnvShares();
+      const next = shares.filter((s) => s.id !== id);
+      if (next.length === shares.length) {
+        return sendJson(res, 404, { error: `Encrypted environment share '${id}' not found.` });
+      }
+      saveEnvShares(next);
+      return sendJson(res, 200, { message: `Revoked encrypted environment share '${id}'.` });
+    }
+
     // 404 Not Found
     return sendJson(res, 404, {
       error: 'Endpoint not found',
@@ -817,6 +1008,10 @@ export function createApiServer(options = {}) {
         'POST /api/snippets',
         'DELETE /api/snippets/:id',
         'POST /api/import/remote',
+        'POST /api/environments/share',
+        'GET /api/environments/share',
+        'GET /api/environments/share/:id',
+        'DELETE /api/environments/share/:id',
       ],
     });
   });

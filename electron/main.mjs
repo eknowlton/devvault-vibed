@@ -162,22 +162,27 @@ function getStoragePaths() {
   const bundledDataFile = path.join(__dirname, '..', 'devvault-data.json');
   const userDataFile = path.join(userDataDir, 'devvault-data.json');
   const userConfigFile = path.join(userDataDir, 'server-config.json');
+  const userEnvSharesFile = path.join(userDataDir, 'devvault-env-shares.json');
 
   // In packaged app (Linux native binary, AppImage, deb, etc.), always use userData to avoid read-only asar.
   // In development (unpackaged), if project root is writable, use project root; otherwise userData.
   let dataFile = userDataFile;
   let configFile = userConfigFile;
+  let envSharesFile = userEnvSharesFile;
 
   if (!app.isPackaged) {
     const devDataFile = path.join(__dirname, '..', 'devvault-data.json');
     const devConfigFile = path.join(__dirname, '..', 'server-config.json');
+    const devEnvSharesFile = path.join(__dirname, '..', 'devvault-env-shares.json');
     try {
       fs.accessSync(path.dirname(devDataFile), fs.constants.W_OK);
       dataFile = devDataFile;
       configFile = devConfigFile;
+      envSharesFile = devEnvSharesFile;
     } catch {
       dataFile = userDataFile;
       configFile = userConfigFile;
+      envSharesFile = userEnvSharesFile;
     }
   }
 
@@ -190,7 +195,7 @@ function getStoragePaths() {
     }
   }
 
-  return { dataFile, configFile };
+  return { dataFile, configFile, envSharesFile };
 }
 
 // Read stored server configuration
@@ -316,7 +321,7 @@ async function createWindow() {
 // IPC Handlers for In-App API Server Management
 ipcMain.handle('server:start', async (_event, customConfig) => {
   try {
-    const { dataFile, configFile } = getStoragePaths();
+    const { dataFile, configFile, envSharesFile } = getStoragePaths();
     const config = customConfig || loadServerConfig();
     const result = await startApiServer({
       port: config.port || 4141,
@@ -324,6 +329,7 @@ ipcMain.handle('server:start', async (_event, customConfig) => {
       allowWrite: Boolean(config.allowWrite),
       dataFile,
       configFile,
+      envSharesFile,
       host: '0.0.0.0',
       silent: false,
     });
@@ -496,7 +502,7 @@ app.whenReady().then(async () => {
   const cfg = loadServerConfig();
   if (cfg.enabled) {
     try {
-      const { dataFile, configFile } = getStoragePaths();
+      const { dataFile, configFile, envSharesFile } = getStoragePaths();
       console.log(`[Electron] Auto-starting embedded API server on port ${cfg.port || 4141}...`);
       await startApiServer({
         port: cfg.port || 4141,
@@ -504,6 +510,7 @@ app.whenReady().then(async () => {
         allowWrite: Boolean(cfg.allowWrite),
         dataFile,
         configFile,
+        envSharesFile,
         host: '0.0.0.0',
         silent: false,
       });

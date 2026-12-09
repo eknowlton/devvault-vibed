@@ -604,6 +604,12 @@ export default function App() {
         onSaveEnvironment={handleSaveEnvironment}
         onDeleteEnvironment={handleDeleteEnvironment}
         onResetDefaults={handleResetEnvironments}
+        onEnvironmentsUpdated={(updatedEnvs, nextActiveId) => {
+          setEnvironments(updatedEnvs);
+          if (nextActiveId) {
+            setActiveEnvironmentIdState(nextActiveId);
+          }
+        }}
       />
 
       {isElectron && (

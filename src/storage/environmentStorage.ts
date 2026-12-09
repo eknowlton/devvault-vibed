@@ -243,3 +243,111 @@ export async function importEnvironmentsFromJson(
     return { success: false, error: err.message || 'Invalid JSON syntax' };
   }
 }
+
+export interface ImportEnvironmentProfileInput {
+  name?: string;
+  color?: string;
+  description?: string;
+  variables: Record<string, string>;
+}
+
+/**
+ * Imports one or more environment profiles into storage, either creating new environments
+ * or merging variables into a target/matching environment.
+ */
+export async function importEnvironmentProfiles(
+  profiles: ImportEnvironmentProfileInput[],
+  options: {
+    mode?: 'create' | 'merge-target' | 'merge-by-name';
+    targetEnvId?: string;
+    overrideName?: string;
+    overrideColor?: string;
+  } = {}
+): Promise<{
+  environments: AppEnvironment[];
+  importedIds: string[];
+  addedVarCount: number;
+}> {
+  const current = await getStoredEnvironments();
+  const mode = options.mode || 'create';
+  const updated = [...current];
+  const importedIds: string[] = [];
+  let addedVarCount = 0;
+
+  if (mode === 'merge-target' && options.targetEnvId) {
+    const idx = updated.findIndex((e) => e.id === options.targetEnvId);
+    if (idx >= 0) {
+      const mergedVars = { ...updated[idx].variables };
+      for (const profile of profiles) {
+        for (const [k, v] of Object.entries(profile.variables || {})) {
+          const key = k.trim();
+          if (key) {
+            mergedVars[key] = String(v ?? '');
+            addedVarCount++;
+          }
+        }
+      }
+      updated[idx] = {
+        ...updated[idx],
+        variables: mergedVars,
+        updatedAt: Date.now(),
+      };
+      importedIds.push(updated[idx].id);
+      await persistEnvironments(updated);
+      return { environments: updated, importedIds, addedVarCount };
+    }
+  }
+
+  for (const profile of profiles) {
+    const cleanVars: Record<string, string> = {};
+    for (const [k, v] of Object.entries(profile.variables || {})) {
+      const key = k.trim();
+      if (key) {
+        cleanVars[key] = String(v ?? '');
+        addedVarCount++;
+      }
+    }
+
+    const desiredName =
+      (profiles.length === 1 && options.overrideName?.trim()) ||
+      profile.name?.trim() ||
+      'Imported Environment';
+
+    if (mode === 'merge-by-name') {
+      const existingIdx = updated.findIndex(
+        (e) => e.name.trim().toLowerCase() === desiredName.toLowerCase()
+      );
+      if (existingIdx >= 0) {
+        updated[existingIdx] = {
+          ...updated[existingIdx],
+          variables: {
+            ...updated[existingIdx].variables,
+            ...cleanVars,
+          },
+          updatedAt: Date.now(),
+        };
+        importedIds.push(updated[existingIdx].id);
+        continue;
+      }
+    }
+
+    const newId = `env-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    const newEnv: AppEnvironment = {
+      id: newId,
+      name: desiredName,
+      color:
+        (profiles.length === 1 && options.overrideColor) ||
+        profile.color ||
+        '#58a6ff',
+      description: profile.description?.trim() || 'Imported environment profile',
+      variables: cleanVars,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    updated.push(newEnv);
+    importedIds.push(newId);
+  }
+
+  await persistEnvironments(updated);
+  return { environments: updated, importedIds, addedVarCount };
+}

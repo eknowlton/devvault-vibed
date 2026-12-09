@@ -13,6 +13,7 @@ release/
 web-build/
 expo-env.d.ts
 server-config.json
+devvault-env-shares.json
 
 # Native
 .kotlin/
