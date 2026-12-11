@@ -37,6 +37,8 @@ interface SidebarProps {
   isElectron?: boolean;
   updateReady?: boolean;
   onOpenUpdates?: () => void;
+  appVersion?: string;
+  onOpenChangelog?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -57,6 +59,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isElectron = false,
   updateReady = false,
   onOpenUpdates,
+  appVersion,
+  onOpenChangelog,
 }) => {
   // Aggregate categories
   const categoriesMap: Record<string, number> = {};
@@ -139,8 +143,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Ionicons name="terminal" size={18} color={colors.primary} />
           </View>
           <View>
-            <Text style={styles.brandName}>DevVault</Text>
-            <Text style={styles.brandSubtitle}>CLI & Snippet DB</Text>
+            <View style={styles.brandNameRow}>
+              <Text style={styles.brandName}>DevVault</Text>
+              {appVersion && (
+                <TouchableOpacity
+                  style={styles.versionPill}
+                  onPress={() => {
+                    onOpenChangelog?.();
+                    if (isMobileDrawer && onCloseDrawer) onCloseDrawer();
+                  }}
+                  disabled={!onOpenChangelog}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel={`DevVault version ${appVersion}, view changelog`}
+                >
+                  <Text style={styles.versionPillText}>v{appVersion}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            <Text style={styles.brandSubtitle}>CLI &amp; Snippet DB</Text>
           </View>
         </View>
 
@@ -501,6 +522,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </TouchableOpacity>
         )}
 
+        {onOpenChangelog && (
+          <TouchableOpacity
+            style={styles.toolBtn}
+            onPress={() => {
+              onOpenChangelog();
+              if (isMobileDrawer && onCloseDrawer) onCloseDrawer();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="View changelog and release notes"
+          >
+            <Ionicons name="newspaper-outline" size={16} color={colors.primary} />
+            <Text style={[styles.toolBtnText, { color: colors.primary, flex: 1 }]}>
+              What&apos;s New / Changelog
+            </Text>
+            {appVersion && (
+              <Text style={styles.footerVersionTag}>v{appVersion}</Text>
+            )}
+          </TouchableOpacity>
+        )}
+
         <TouchableOpacity
           style={styles.toolBtn}
           onPress={() => {
@@ -555,12 +596,37 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  brandNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   brandName: {
     fontSize: 17,
     fontWeight: '800',
     color: colors.textPrimary,
     fontFamily: 'monospace',
     letterSpacing: 0.5,
+  },
+  versionPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: 'rgba(88, 166, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(88, 166, 255, 0.35)',
+  },
+  versionPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primary,
+    fontFamily: 'monospace',
+  },
+  footerVersionTag: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textMuted,
+    fontFamily: 'monospace',
   },
   brandSubtitle: {
     fontSize: 11,

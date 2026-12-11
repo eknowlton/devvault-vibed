@@ -3,12 +3,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  buildAppChangelogData,
   extractReleaseNotes,
   normalizeVersion,
   promoteUnreleased,
   validateChangelog,
   validateCommitMessage,
 } from '../scripts/changelog.mjs';
+import {
+  BUNDLED_APP_VERSION,
+  BUNDLED_CHANGELOG_MARKDOWN,
+} from '../src/data/changelogData.ts';
+import {
+  parseChangelogMarkdown,
+  parseInlineMarkdown,
+  resolveRunningVersion,
+} from '../src/utils/changelogParser.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -161,9 +171,97 @@ assert.ok(fs.existsSync(path.join(rootDir, '.gitmessage')), '.gitmessage templat
 assert.ok(fs.existsSync(path.join(rootDir, '.githooks', 'commit-msg')), '.githooks/commit-msg hook must exist');
 
 const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-for (const scriptName of ['changelog:validate', 'changelog:extract', 'changelog:release', 'commit:check']) {
+for (const scriptName of ['changelog:validate', 'changelog:sync', 'changelog:extract', 'changelog:release', 'commit:check']) {
   assert.ok(pkg.scripts?.[scriptName], `package.json must expose "${scriptName}" script`);
 }
 
 console.log('✔ Test 6 Passed: Contributor docs, PR template, commit hook, and npm scripts verified.');
+
+// 7. Verify bundled src/data/changelogData.ts is synced with CHANGELOG.md and package.json
+const bundledDataPath = path.join(rootDir, 'src', 'data', 'changelogData.ts');
+assert.ok(fs.existsSync(bundledDataPath), 'src/data/changelogData.ts must exist');
+assert.strictEqual(
+  BUNDLED_APP_VERSION,
+  normalizeVersion(pkg.version),
+  'BUNDLED_APP_VERSION must match package.json version'
+);
+assert.strictEqual(
+  BUNDLED_CHANGELOG_MARKDOWN.trim(),
+  changelogContent.replace(/\r\n/g, '\n').trim(),
+  'BUNDLED_CHANGELOG_MARKDOWN must match CHANGELOG.md (run npm run changelog:sync if out of date)'
+);
+const generatedSnippet = buildAppChangelogData(changelogContent, pkg.version);
+assert.ok(generatedSnippet.includes('export const BUNDLED_APP_VERSION'));
+assert.ok(generatedSnippet.includes('export const BUNDLED_CHANGELOG_MARKDOWN'));
+
+console.log('✔ Test 7 Passed: Bundled app changelog data is synchronized with CHANGELOG.md and package.json.');
+
+// 8. Verify in-app changelog parser focuses current version and separates previous versions
+const focusedLatest = parseChangelogMarkdown(changelogContent, 'v1.2.6');
+assert.strictEqual(focusedLatest.currentVersion, '1.2.6');
+assert.strictEqual(focusedLatest.exactVersionMatch, true);
+assert.strictEqual(focusedLatest.focusedSection?.version, '1.2.6');
+assert.ok(focusedLatest.focusedSection?.subsections.some((s) => s.title === 'Added'));
+assert.ok(
+  focusedLatest.previousSections.some((s) => s.version === '1.0.0'),
+  'Previous versions list must include 1.0.0'
+);
+assert.ok(
+  !focusedLatest.previousSections.some((s) => s.version === '1.2.6'),
+  'Focused current version must not be duplicated in previousSections'
+);
+
+const focusedPkg = parseChangelogMarkdown(changelogContent, pkg.version);
+assert.strictEqual(focusedPkg.exactVersionMatch, true);
+assert.strictEqual(focusedPkg.focusedSection?.version, pkg.version);
+assert.ok(
+  focusedPkg.previousSections.every((s) => s.version !== pkg.version),
+  'Previous versions must exclude focused version'
+);
+
+const fallbackParsed = parseChangelogMarkdown(changelogContent, 'v99.0.0');
+assert.strictEqual(fallbackParsed.exactVersionMatch, false);
+assert.ok(fallbackParsed.focusedSection !== null, 'Fallback parse must still select a focused section');
+
+assert.strictEqual(resolveRunningVersion('v1.2.8', '1.0.11'), '1.2.8');
+assert.strictEqual(resolveRunningVersion('', '1.0.11'), '1.0.11');
+
+const inlineTokens = parseInlineMarkdown(
+  'Added **Changelog** via `CHANGELOG.md` ([docs](https://example.com)).'
+);
+assert.ok(inlineTokens.some((t) => t.type === 'bold' && t.content === 'Changelog'));
+assert.ok(inlineTokens.some((t) => t.type === 'code' && t.content === 'CHANGELOG.md'));
+assert.ok(
+  inlineTokens.some((t) => t.type === 'link' && t.content === 'docs' && t.url === 'https://example.com')
+);
+
+console.log('✔ Test 8 Passed: In-app changelog parser focuses current version and parses inline markdown.');
+
+// 9. Verify UI wiring for version display, ChangelogModal, links, and collapsed previous versions
+const changelogModalPath = path.join(rootDir, 'src', 'components', 'ChangelogModal.tsx');
+assert.ok(fs.existsSync(changelogModalPath), 'src/components/ChangelogModal.tsx must exist');
+const changelogModalSrc = fs.readFileSync(changelogModalPath, 'utf8');
+assert.ok(changelogModalSrc.includes('CURRENT VERSION'), 'ChangelogModal must highlight CURRENT VERSION');
+assert.ok(changelogModalSrc.includes('PREVIOUS VERSIONS'), 'ChangelogModal must group PREVIOUS VERSIONS');
+assert.ok(changelogModalSrc.includes('useState<Record<string, boolean>>({})'), 'Previous versions must default to collapsed');
+assert.ok(changelogModalSrc.includes('GITHUB_CHANGELOG_URL'), 'ChangelogModal must link to full CHANGELOG.md');
+
+const sidebarSrc = fs.readFileSync(path.join(rootDir, 'src', 'components', 'Sidebar.tsx'), 'utf8');
+assert.ok(sidebarSrc.includes('onOpenChangelog'), 'Sidebar must expose changelog link trigger');
+assert.ok(sidebarSrc.includes('v{appVersion}'), 'Sidebar must display current appVersion');
+
+const updateModalSrc = fs.readFileSync(path.join(rootDir, 'src', 'components', 'UpdateModal.tsx'), 'utf8');
+assert.ok(updateModalSrc.includes('View Changelog'), 'UpdateModal must link to ChangelogModal');
+
+const appSrc = fs.readFileSync(path.join(rootDir, 'App.tsx'), 'utf8');
+assert.ok(appSrc.includes('<ChangelogModal'), 'App.tsx must render ChangelogModal');
+assert.ok(appSrc.includes('resolveRunningVersion'), 'App.tsx must resolve running appVersion');
+
+const landingSrc = fs.readFileSync(path.join(rootDir, 'landing', 'src', 'app', 'page.tsx'), 'utf8');
+assert.ok(
+  landingSrc.includes('https://github.com/eknowlton/devvault-vibed/blob/master/CHANGELOG.md'),
+  'Landing page footer must link to CHANGELOG.md'
+);
+
+console.log('✔ Test 9 Passed: In-app version display, ChangelogModal, and links are properly wired.');
 console.log('\nAll Changelog & Release Notes tests passed successfully!\n');

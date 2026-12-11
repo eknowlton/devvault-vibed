@@ -254,11 +254,43 @@ export function createApiServer(options = {}) {
       const dir = path.dirname(dataFile);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(dataFile, JSON.stringify(snippets, null, 2), 'utf8');
+      if (typeof options.onSnippetsChanged === 'function') {
+        try {
+          options.onSnippetsChanged(snippets);
+        } catch {}
+      }
       return true;
     } catch (err) {
       console.error('[DevVault] Error saving snippets:', err.message);
       return false;
     }
+  }
+
+  function buildEntryFromBody(item, { idPrefix, type, defaultCategory, defaultTags }) {
+    const now = Date.now();
+    return {
+      id: item.id || `${idPrefix}-${now}-${Math.random().toString(36).substring(2, 7)}`,
+      title: String(item.title),
+      content: String(item.content),
+      type,
+      language: item.language || 'bash',
+      description: item.description || '',
+      tags: Array.isArray(item.tags) ? item.tags : defaultTags,
+      category: item.category || defaultCategory,
+      platform: item.platform || 'all',
+      starred: Boolean(item.starred),
+      isPrivate: Boolean(item.isPrivate),
+      expectedOutput: item.expectedOutput ? String(item.expectedOutput) : undefined,
+      executionDuration: item.executionDuration ? String(item.executionDuration) : undefined,
+      simulatedPrompt: item.simulatedPrompt ? String(item.simulatedPrompt) : undefined,
+      simulatedUser: item.simulatedUser ? String(item.simulatedUser) : undefined,
+      simulatedHost: item.simulatedHost ? String(item.simulatedHost) : undefined,
+      simulatedCwd: item.simulatedCwd ? String(item.simulatedCwd) : undefined,
+      simulatedComment: item.simulatedComment ? String(item.simulatedComment) : undefined,
+      copyCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
   }
 
   function loadEnvShares() {
@@ -479,28 +511,12 @@ export function createApiServer(options = {}) {
         }
 
         const snippets = loadSnippets();
-        const newCommand = {
-          id: item.id || `cmd-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-          title: String(item.title),
-          content: String(item.content),
+        const newCommand = buildEntryFromBody(item, {
+          idPrefix: 'cmd',
           type: 'command',
-          language: item.language || 'bash',
-          description: item.description || '',
-          tags: Array.isArray(item.tags) ? item.tags : [],
-          category: item.category || 'CLI',
-          platform: item.platform || 'all',
-          starred: Boolean(item.starred),
-          isPrivate: Boolean(item.isPrivate),
-          expectedOutput: item.expectedOutput ? String(item.expectedOutput) : undefined,
-          executionDuration: item.executionDuration ? String(item.executionDuration) : undefined,
-          simulatedPrompt: item.simulatedPrompt ? String(item.simulatedPrompt) : undefined,
-          simulatedUser: item.simulatedUser ? String(item.simulatedUser) : undefined,
-          simulatedHost: item.simulatedHost ? String(item.simulatedHost) : undefined,
-          simulatedCwd: item.simulatedCwd ? String(item.simulatedCwd) : undefined,
-          copyCount: 0,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        };
+          defaultCategory: 'CLI',
+          defaultTags: [],
+        });
 
         snippets.unshift(newCommand);
         saveSnippets(snippets);
@@ -594,28 +610,12 @@ export function createApiServer(options = {}) {
         }
 
         const snippets = loadSnippets();
-        const newRecipe = {
-          id: item.id || `recipe-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-          title: String(item.title),
-          content: String(item.content),
+        const newRecipe = buildEntryFromBody(item, {
+          idPrefix: 'recipe',
           type: 'recipe',
-          language: item.language || 'bash',
-          description: item.description || '',
-          tags: Array.isArray(item.tags) ? item.tags : ['recipe'],
-          category: item.category || 'Recipes',
-          platform: item.platform || 'all',
-          starred: Boolean(item.starred),
-          isPrivate: Boolean(item.isPrivate),
-          expectedOutput: item.expectedOutput ? String(item.expectedOutput) : undefined,
-          executionDuration: item.executionDuration ? String(item.executionDuration) : undefined,
-          simulatedPrompt: item.simulatedPrompt ? String(item.simulatedPrompt) : undefined,
-          simulatedUser: item.simulatedUser ? String(item.simulatedUser) : undefined,
-          simulatedHost: item.simulatedHost ? String(item.simulatedHost) : undefined,
-          simulatedCwd: item.simulatedCwd ? String(item.simulatedCwd) : undefined,
-          copyCount: 0,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        };
+          defaultCategory: 'Recipes',
+          defaultTags: ['recipe'],
+        });
 
         snippets.unshift(newRecipe);
         saveSnippets(snippets);
@@ -716,28 +716,12 @@ export function createApiServer(options = {}) {
         }
 
         const snippets = loadSnippets();
-        const newSnippet = {
-          id: item.id || `api-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-          title: String(item.title),
-          content: String(item.content),
+        const newSnippet = buildEntryFromBody(item, {
+          idPrefix: 'api',
           type: item.type || 'command',
-          language: item.language || 'bash',
-          description: item.description || '',
-          tags: Array.isArray(item.tags) ? item.tags : [],
-          category: item.category || 'General',
-          platform: item.platform || 'all',
-          starred: Boolean(item.starred),
-          isPrivate: Boolean(item.isPrivate),
-          expectedOutput: item.expectedOutput ? String(item.expectedOutput) : undefined,
-          executionDuration: item.executionDuration ? String(item.executionDuration) : undefined,
-          simulatedPrompt: item.simulatedPrompt ? String(item.simulatedPrompt) : undefined,
-          simulatedUser: item.simulatedUser ? String(item.simulatedUser) : undefined,
-          simulatedHost: item.simulatedHost ? String(item.simulatedHost) : undefined,
-          simulatedCwd: item.simulatedCwd ? String(item.simulatedCwd) : undefined,
-          copyCount: 0,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        };
+          defaultCategory: 'General',
+          defaultTags: [],
+        });
 
         snippets.unshift(newSnippet);
         saveSnippets(snippets);

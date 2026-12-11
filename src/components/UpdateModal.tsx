@@ -17,6 +17,7 @@ interface UpdateModalProps {
   onCheck: () => void;
   onInstall: () => void;
   onOpenReleases: () => void;
+  onOpenChangelog?: () => void;
 }
 
 function getStatusText(state: AppUpdateState) {
@@ -47,6 +48,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
   onCheck,
   onInstall,
   onOpenReleases,
+  onOpenChangelog,
 }) => {
   const isBusy = state.status === 'checking' || state.status === 'downloading';
   const canInstall = state.status === 'downloaded';
@@ -108,6 +110,13 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
                 <TouchableOpacity style={styles.secondaryBtn} onPress={onOpenReleases}>
                   <Ionicons name="open-outline" size={16} color={colors.primary} />
                   <Text style={styles.secondaryBtnText}>Open Latest Releases</Text>
+                </TouchableOpacity>
+              )}
+
+              {onOpenChangelog && (
+                <TouchableOpacity style={styles.secondaryBtn} onPress={onOpenChangelog}>
+                  <Ionicons name="newspaper-outline" size={16} color={colors.primary} />
+                  <Text style={styles.secondaryBtnText}>View Changelog</Text>
                 </TouchableOpacity>
               )}
             </View>

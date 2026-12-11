@@ -38,6 +38,8 @@ import { EnvironmentModal } from './src/components/EnvironmentModal';
 import { WindowHeader } from './src/components/WindowHeader';
 import { ResizeHandle } from './src/components/ResizeHandle';
 import { UpdateModal } from './src/components/UpdateModal';
+import { ChangelogModal } from './src/components/ChangelogModal';
+import { resolveRunningVersion } from './src/utils/changelogParser';
 import { type AppUpdateState } from './src/types/server';
 import { type AppEnvironment } from './src/types/environment';
 import {
@@ -91,6 +93,7 @@ export default function App() {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isServerActive, setIsServerActive] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [updateState, setUpdateState] = useState<AppUpdateState>({
     status: 'idle',
     currentVersion: '',
@@ -246,6 +249,7 @@ export default function App() {
           setIsEditorOpen(false);
           setIsFillerOpen(false);
           setIsBackupOpen(false);
+          setIsChangelogOpen(false);
         }
       };
       window.addEventListener('keydown', handleKeyDown);
@@ -350,6 +354,11 @@ export default function App() {
     setSnippets(updatedSnippets);
   };
 
+  const appVersion = useMemo(
+    () => resolveRunningVersion(updateState.currentVersion),
+    [updateState.currentVersion]
+  );
+
   // Active environment memoization
   const activeEnvironment = useMemo(() => {
     return (
@@ -412,6 +421,8 @@ export default function App() {
             isElectron={isElectron}
             updateReady={updateState.status === 'downloaded' || updateState.status === 'available'}
             onOpenUpdates={() => setIsUpdateModalOpen(true)}
+            appVersion={appVersion}
+            onOpenChangelog={() => setIsChangelogOpen(true)}
           />
         )}
 
@@ -521,6 +532,8 @@ export default function App() {
               isElectron={isElectron}
               updateReady={updateState.status === 'downloaded' || updateState.status === 'available'}
               onOpenUpdates={() => setIsUpdateModalOpen(true)}
+              appVersion={appVersion}
+              onOpenChangelog={() => setIsChangelogOpen(true)}
             />
             <TouchableOpacity
               style={styles.drawerBackdrop}
@@ -619,13 +632,29 @@ export default function App() {
       {isElectron && (
         <UpdateModal
           visible={isUpdateModalOpen}
-          state={updateState}
+          state={{
+            ...updateState,
+            currentVersion: updateState.currentVersion || appVersion,
+          }}
           onClose={() => setIsUpdateModalOpen(false)}
           onCheck={handleCheckForUpdates}
           onInstall={handleInstallUpdate}
           onOpenReleases={handleOpenReleases}
+          onOpenChangelog={() => {
+            setIsUpdateModalOpen(false);
+            setIsChangelogOpen(true);
+          }}
         />
       )}
+
+      {/* Published In-App Changelog & Version Modal */}
+      <ChangelogModal
+        visible={isChangelogOpen}
+        currentVersion={appVersion}
+        onClose={() => setIsChangelogOpen(false)}
+        isElectron={isElectron}
+        onOpenUpdates={() => setIsUpdateModalOpen(true)}
+      />
 
       {/* In-app Corner Resize Handle for Electron */}
       {isElectron && <ResizeHandle />}

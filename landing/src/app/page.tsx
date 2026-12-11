@@ -1271,6 +1271,15 @@ export default function LandingPage() {
               </a>
               <span>•</span>
               <a
+                href="https://github.com/eknowlton/devvault-vibed/blob/master/CHANGELOG.md"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-emerald-400 transition"
+              >
+                Changelog
+              </a>
+              <span>•</span>
+              <a
                 href="https://github.com/eknowlton/devvault-vibed/blob/master/LICENSE"
                 target="_blank"
                 rel="noreferrer"
