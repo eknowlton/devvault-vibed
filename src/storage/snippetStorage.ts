@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Snippet } from '../types/snippet';
 import { ServerConfig } from '../types/server';
-import { SEED_SNIPPETS } from '../data/seedSnippets';
+import { removePreseededSnippets, SEED_SNIPPETS } from '../data/seedSnippets';
 
 const STORAGE_KEY = '@devvault_snippets_v1';
 const INITIALIZED_KEY = '@devvault_initialized_v1';
@@ -110,8 +110,33 @@ export async function incrementSnippetCopyCount(id: string): Promise<Snippet[]> 
 }
 
 export async function resetSnippetsToSeed(): Promise<Snippet[]> {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_SNIPPETS));
+  await AsyncStorage.setItem(INITIALIZED_KEY, 'true');
+  await persistSnippets(SEED_SNIPPETS);
   return SEED_SNIPPETS;
+}
+
+/**
+ * Removes all built-in preseeded snippets while preserving user-created and imported entries.
+ * Keeps INITIALIZED_KEY set so deleted seed items are not re-injected on reload.
+ */
+export async function deletePreseededSnippets(): Promise<{
+  remaining: Snippet[];
+  removedCount: number;
+}> {
+  const current = await getStoredSnippets();
+  const { remaining, removedCount } = removePreseededSnippets(current);
+  await AsyncStorage.setItem(INITIALIZED_KEY, 'true');
+  await persistSnippets(remaining);
+  return { remaining, removedCount };
+}
+
+/**
+ * Deletes all stored snippets (both user-created and preseeded) without re-seeding on reload.
+ */
+export async function deleteAllSnippets(): Promise<Snippet[]> {
+  await AsyncStorage.setItem(INITIALIZED_KEY, 'true');
+  await persistSnippets([]);
+  return [];
 }
 
 export async function exportSnippetsToJson(onlyPublic: boolean = false): Promise<string> {

@@ -505,7 +505,13 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
           </View>
 
           {/* Modal Body */}
-          <ScrollView style={styles.body} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={true}>
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.scrollBody}
+            showsVerticalScrollIndicator={true}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+          >
             {/* 1. PREVIEW TAB */}
             {activeTab === 'preview' && (
               <View style={styles.tabContent}>
@@ -703,7 +709,7 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
 
                   {/* Username & Hostname Row */}
                   <View style={styles.rowTwoCols}>
-                    <View style={styles.formGroup}>
+                    <View style={[styles.formGroup, styles.formGroupCol]}>
                       <Text style={styles.inputLabel}>USERNAME</Text>
                       <TextInput
                         style={styles.textInput}
@@ -716,7 +722,7 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
                       />
                     </View>
 
-                    <View style={styles.formGroup}>
+                    <View style={[styles.formGroup, styles.formGroupCol]}>
                       <Text style={styles.inputLabel}>HOSTNAME</Text>
                       <TextInput
                         style={styles.textInput}
@@ -732,7 +738,7 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
 
                   {/* CWD and Prompt Symbol Row */}
                   <View style={styles.rowTwoCols}>
-                    <View style={styles.formGroup}>
+                    <View style={[styles.formGroup, styles.formGroupCol]}>
                       <Text style={styles.inputLabel}>WORKING DIR (CWD)</Text>
                       <TextInput
                         style={styles.textInput}
@@ -745,7 +751,7 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
                       />
                     </View>
 
-                    <View style={styles.formGroup}>
+                    <View style={[styles.formGroup, styles.formGroupCol]}>
                       <Text style={styles.inputLabel}>PROMPT SYMBOL</Text>
                       <View style={styles.symbolSelectorRow}>
                         {['$', '#', '❯', '>'].map((sym) => (
@@ -773,7 +779,7 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
 
                   {/* Prompt & Duration Row */}
                   <View style={styles.rowTwoCols}>
-                    <View style={styles.formGroup}>
+                    <View style={[styles.formGroup, styles.formGroupCol]}>
                       <Text style={styles.inputLabel}>FULL SHELL PROMPT</Text>
                       <TextInput
                         style={styles.textInput}
@@ -786,7 +792,7 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
                       />
                     </View>
 
-                    <View style={styles.formGroup}>
+                    <View style={[styles.formGroup, styles.formGroupCol]}>
                       <Text style={styles.inputLabel}>SIMULATED DURATION</Text>
                       <TextInput
                         style={styles.textInput}
@@ -921,6 +927,7 @@ const TerminalEmulatorContent: React.FC<TerminalEmulatorContentProps> = ({
                       onChangeText={setExpectedOutput}
                       multiline
                       numberOfLines={6}
+                      scrollEnabled
                       placeholder="Type the simulated command line output here..."
                       placeholderTextColor={colors.textMuted}
                       autoCapitalize="none"
@@ -1224,7 +1231,8 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   body: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
   },
   scrollBody: {
     padding: 20,
@@ -1470,8 +1478,11 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   formGroup: {
-    flex: 1,
     gap: 6,
+  },
+  formGroupCol: {
+    flex: 1,
+    minWidth: 0,
   },
   inputLabel: {
     fontSize: 11,
@@ -1483,6 +1494,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   presetButtons: {
     flexDirection: 'row',
@@ -1547,9 +1560,16 @@ const styles = StyleSheet.create({
     lineHeight: 15,
   },
   outputTextArea: {
-    minHeight: 120,
+    height: 140,
+    minHeight: 140,
     lineHeight: 18,
     textAlignVertical: 'top',
+    ...(Platform.OS === 'web'
+      ? ({
+          overflowY: 'auto',
+          resize: 'vertical',
+        } as any)
+      : {}),
   },
   themeSelectorRow: {
     flexDirection: 'row',

@@ -467,13 +467,17 @@ export default function App() {
               !loading ? (
                 <View style={styles.emptyContainer}>
                   <Ionicons
-                    name="search-outline"
+                    name={snippets.length === 0 ? 'folder-open-outline' : 'search-outline'}
                     size={48}
                     color={colors.textMuted}
                   />
-                  <Text style={styles.emptyTitle}>No matching snippets found</Text>
+                  <Text style={styles.emptyTitle}>
+                    {snippets.length === 0 ? 'Your vault is empty' : 'No matching snippets found'}
+                  </Text>
                   <Text style={styles.emptySubtitle}>
-                    Try adjusting your search query, clearing filters, or create a new snippet.
+                    {snippets.length === 0
+                      ? 'Create a new entry or restore curated recipes from Backup & Portability.'
+                      : 'Try adjusting your search query, clearing filters, or create a new snippet.'}
                   </Text>
                   <TouchableOpacity
                     style={styles.emptyCreateBtn}

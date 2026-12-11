@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+# Validate commit messages against Conventional Commits format.
+# Enable locally with: git config core.hooksPath .githooks
+
+node scripts/changelog.mjs check-commit "$1"

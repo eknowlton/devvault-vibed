@@ -1,0 +1,7 @@
+# <type>(<optional scope>): <short imperative summary>
+#
+# Types: feat | fix | perf | security | refactor | docs | style | test | build | ci | chore | revert
+# Add "!" after type/scope for breaking changes (e.g. feat(api)!: ...)
+#
+# Remember to add user-facing entries under "## [Unreleased]" in CHANGELOG.md!
+# See CONTRIBUTING.md for full details.

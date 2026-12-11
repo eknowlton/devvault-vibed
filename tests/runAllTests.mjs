@@ -30,7 +30,9 @@ const testSuites = [
   { name: 'Electron Window & Menu Bar Config', file: 'tests/testElectronWindowConfig.mjs' },
   { name: 'Next.js Landing & Cloudflare Pages', file: 'tests/testLandingConfig.mjs' },
   { name: 'Multiplatform Release & Packaging', file: 'tests/testReleaseWorkflowConfig.mjs' },
+  { name: 'Changelog & Commit Conventions', file: 'tests/testChangelogConfig.mjs' },
   { name: 'Social Media & Emulation Export', file: 'tests/testSocialMediaExport.mjs' },
+  { name: 'Preseeded & Full Data Cleanup', file: 'tests/testDataCleanup.mjs' },
 ];
 
 async function runSuite(suite) {

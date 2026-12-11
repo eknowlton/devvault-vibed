@@ -48,7 +48,11 @@
     "build:all": "npm run build:web && electron-builder -wlm",
     "landing:dev": "npm --prefix landing run dev",
     "landing:build": "npm --prefix landing run build",
-    "landing:deploy": "npm --prefix landing run deploy"
+    "landing:deploy": "npm --prefix landing run deploy",
+    "changelog:validate": "node scripts/changelog.mjs validate",
+    "changelog:extract": "node scripts/changelog.mjs extract",
+    "changelog:release": "node scripts/changelog.mjs release",
+    "commit:check": "node scripts/changelog.mjs check-commit"
   },
   "build": {
     "appId": "com.01a.devvault",

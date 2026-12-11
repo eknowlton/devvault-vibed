@@ -1,4 +1,4 @@
-import { Snippet } from '../types/snippet';
+import type { Snippet } from '../types/snippet';
 
 export const SEED_SNIPPETS: Snippet[] = [
   {
@@ -242,3 +242,27 @@ export const SEED_SNIPPETS: Snippet[] = [
     updatedAt: Date.now() - 86400000 * 5,
   },
 ];
+
+export const SEED_SNIPPET_IDS: ReadonlySet<string> = new Set(
+  SEED_SNIPPETS.map((snippet) => snippet.id)
+);
+
+/**
+ * Returns true if the snippet belongs to the built-in preseeded dataset.
+ */
+export function isPreseededSnippet(snippet: Pick<Snippet, 'id'>): boolean {
+  return SEED_SNIPPET_IDS.has(snippet.id);
+}
+
+/**
+ * Filters out built-in preseeded snippets while preserving user-created and imported items.
+ */
+export function removePreseededSnippets<T extends Pick<Snippet, 'id'>>(
+  snippets: T[]
+): { remaining: T[]; removedCount: number } {
+  const remaining = snippets.filter((snippet) => !SEED_SNIPPET_IDS.has(snippet.id));
+  return {
+    remaining,
+    removedCount: snippets.length - remaining.length,
+  };
+}

@@ -129,9 +129,10 @@ npm test         # Run all 13 unit & integration test suites
 npm run test:all # Run TypeScript compilation check + test suites
 ```
 
-### 5. Automated CI & GitHub Releases
-- **Continuous Integration (`.github/workflows/ci.yml`)**: Automatically runs typecheck (`tsc --noEmit`) and all 13 test suites on pushes and pull requests to `master`.
-- **Automated Releases (`.github/workflows/release.yml`)**: When tests pass, GitHub Actions compiles native desktop binaries across **Windows** and **Linux**, publishing them to [GitHub Releases](https://github.com/eknowlton/devvault-vibed/releases):
+### 5. Automated CI, Changelog & GitHub Releases
+- **Continuous Integration (`.github/workflows/ci.yml`)**: Automatically runs typecheck (`tsc --noEmit`) and all test suites on pushes and pull requests to `master`.
+- **Changelog & Contribution Guidelines**: See [CHANGELOG.md](CHANGELOG.md) for release history and [CONTRIBUTING.md](CONTRIBUTING.md) for Conventional Commit rules, changelog formatting, and the release checklist.
+- **Automated Releases (`.github/workflows/release.yml`)**: When tests pass, GitHub Actions compiles native desktop binaries across **Windows** and **Linux**, sets the GitHub Release description from the matching `CHANGELOG.md` version section, and attaches `CHANGELOG.md` as a release asset alongside the installers at [GitHub Releases](https://github.com/eknowlton/devvault-vibed/releases):
   ```bash
   # Push a version tag to trigger release build & publish:
   git tag v1.0.11

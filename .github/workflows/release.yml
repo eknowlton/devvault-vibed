@@ -164,6 +164,11 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
       - name: Download Built Artifacts
         uses: actions/download-artifact@v4
         with:
@@ -188,11 +193,32 @@ jobs:
             echo "tag=v${PKG_VER}" >> $GITHUB_OUTPUT
           fi
 
+      - name: Prepare Changelog & Release Notes
+        id: changelog
+        run: |
+          RELEASE_TAG="${{ steps.release_info.outputs.tag }}"
+          if [ -f CHANGELOG.md ]; then
+            cp CHANGELOG.md release-artifacts/CHANGELOG.md
+            node scripts/changelog.mjs extract "$RELEASE_TAG" --out release-notes.md --fallback-unreleased --allow-empty
+            if [ -s release-notes.md ]; then
+              echo "body_path=release-notes.md" >> $GITHUB_OUTPUT
+              echo "Prepared release description from CHANGELOG.md for $RELEASE_TAG:"
+              cat release-notes.md
+            else
+              echo "body_path=" >> $GITHUB_OUTPUT
+              echo "No matching CHANGELOG.md section found for $RELEASE_TAG; using GitHub generated notes."
+            fi
+          else
+            echo "body_path=" >> $GITHUB_OUTPUT
+            echo "CHANGELOG.md not found; using GitHub generated notes."
+          fi
+
       - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_info.outputs.tag }}
           name: DevVault ${{ steps.release_info.outputs.tag }}
+          body_path: ${{ steps.changelog.outputs.body_path }}
           draft: ${{ github.event.inputs.draft || false }}
           prerelease: ${{ github.event.inputs.prerelease || false }}
           generate_release_notes: true
@@ -213,6 +239,7 @@ jobs:
             release-artifacts/*.zip
             release-artifacts/*.blockmap
             release-artifacts/latest*.yml
+            release-artifacts/CHANGELOG.md
           )
           if [ ${#ASSETS[@]} -eq 0 ]; then
             echo "No release assets found to upload."

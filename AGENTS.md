@@ -32,10 +32,17 @@ npm run build:linux         # build Linux packages (AppImage, deb, tar.gz)
 npm run build:win           # build Windows packages (nsis, portable, zip)
 npm run build:mac           # build macOS packages (dmg, zip)
 npm run api:start           # run standalone embedded API server on port 4141
+npm run changelog:validate  # validate CHANGELOG.md structure & links
+npm run commit:check -- "msg" # validate Conventional Commit message format
 npx expo install <pkg>      # ALWAYS use instead of npm install for Expo/RN packages
 ```
 
 Run `npm run test:all` before declaring any task done.
+
+## Changelog & Commits
+
+- Document user-facing changes under `## [Unreleased]` in [CHANGELOG.md](file:///home/ethan/projects/cli-programmer-notebook/CHANGELOG.md) (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`).
+- Follow Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, etc.) and the release checklist in [CONTRIBUTING.md](file:///home/ethan/projects/cli-programmer-notebook/CONTRIBUTING.md).
 
 ## Navigation & Routing
 

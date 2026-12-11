@@ -45,6 +45,10 @@ HOME=/tmp npx expo lint
 | **Landing Page Dev Server** | `npm run landing:dev` | Starts Next.js dev server in `landing/` on port `3000`. |
 | **Landing Page Static Build**| `npm run landing:build` | Exports Next.js static landing site to `landing/out/`. |
 | **Landing Page Cloudflare Deploy**| `npm run landing:deploy` | Deploys static build to Cloudflare Pages (`dv.01a.in`). |
+| **Validate Changelog** | `npm run changelog:validate` | Validates `CHANGELOG.md` Keep a Changelog format & links. |
+| **Extract Release Notes** | `npm run changelog:extract -- v1.2.6` | Extracts a tag's section from `CHANGELOG.md` for release notes. |
+| **Cut Changelog Release** | `npm run changelog:release -- 1.3.0` | Promotes `[Unreleased]` entries into a dated release section. |
+| **Check Commit Message** | `npm run commit:check -- "feat: ..."` | Validates Conventional Commit syntax and maps to changelog section. |
 
 ---
 
