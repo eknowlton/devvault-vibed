@@ -13,10 +13,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions, changelog
 - `CHANGELOG.md` following Keep a Changelog and Semantic Versioning conventions, populated with project release history.
 - `scripts/changelog.mjs` CLI utility to validate changelog formatting, extract release notes for tags, promote `[Unreleased]` entries for new releases, and validate Conventional Commit messages.
 - `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.gitmessage`, and `.githooks/commit-msg` documenting commit conventions and changelog maintenance steps.
+- **Delete Preseeded Data** and **Delete All Data** controls (with inline confirmation and re-seed protection) in the **Data & Reset** tab of `BackupModal`, plus an empty-vault state in `App.tsx` and unit tests (`tests/testDataCleanup.mjs`).
 
 ### Changed
 - Updated `.github/workflows/release.yml` to publish the matching `CHANGELOG.md` version section as the GitHub Release description and attach `CHANGELOG.md` as a downloadable release asset.
 - Updated feature lists and documentation in `README.md` and the landing page (`landing/src/app/page.tsx`) to highlight app-wide environments, multi-format environment portability, and encrypted team sharing.
+
+### Fixed
+- Fixed the **Customize Output & Prompt** tab layout in `TerminalEmulatorModal` so the **Expected CLI Output** textarea is no longer overlapped by the save button and scrolls cleanly when content exceeds its visible lines.
 
 ## [1.2.6] - 2026-12-08
 
