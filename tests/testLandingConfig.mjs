@@ -114,28 +114,28 @@ assert.ok(
 );
 console.log('✔ landing/src/app/page.tsx includes GitHub Releases, dynamic/versioned Windows & Linux installer links, and FAQ');
 
-// 7. Check Google Tag Manager & dataLayer analytics setup
+// 7. Check Google Analytics 4 (gtag.js) setup
 const analyticsPath = path.join(rootDir, 'landing', 'src', 'lib', 'analytics.ts');
 assert.ok(fs.existsSync(analyticsPath), 'landing/src/lib/analytics.ts must exist');
 const analyticsContent = fs.readFileSync(analyticsPath, 'utf8');
 assert.ok(
-  analyticsContent.includes('GTM-KH28H7KD'),
-  'landing/src/lib/analytics.ts must configure GTM container ID GTM-KH28H7KD'
+  analyticsContent.includes('G-WN3HQ9N7DV'),
+  'landing/src/lib/analytics.ts must configure GA4 Measurement ID G-WN3HQ9N7DV'
 );
 assert.ok(
-  analyticsContent.includes('pushDataLayerEvent') &&
+  analyticsContent.includes('sendGaEvent') &&
     analyticsContent.includes('trackDownloadClick') &&
     analyticsContent.includes('trackCtaClick'),
-  'landing/src/lib/analytics.ts must export pushDataLayerEvent, trackDownloadClick, and trackCtaClick helpers'
+  'landing/src/lib/analytics.ts must export sendGaEvent, trackDownloadClick, and trackCtaClick helpers'
 );
 
 const layoutPath = path.join(rootDir, 'landing', 'src', 'app', 'layout.tsx');
 const layoutContent = fs.readFileSync(layoutPath, 'utf8');
 assert.ok(
-  layoutContent.includes('googletagmanager.com/gtm.js') &&
-    layoutContent.includes('googletagmanager.com/ns.html') &&
-    layoutContent.includes('GTM_ID'),
-  'landing/src/app/layout.tsx must load GTM script and noscript fallback using GTM_ID'
+  layoutContent.includes('googletagmanager.com/gtag/js') &&
+    layoutContent.includes("gtag('config'") &&
+    layoutContent.includes('GA_MEASUREMENT_ID'),
+  'landing/src/app/layout.tsx must load gtag.js and initialize GA4 using GA_MEASUREMENT_ID'
 );
 assert.ok(
   landingPageContent.includes('trackDownloadClick') &&
@@ -178,6 +178,6 @@ while ((match = tagRegex.exec(landingPageContent)) !== null) {
     `Interactive <${match[1]}> element in landing/src/app/page.tsx is missing onClick analytics handler:\n${tagSource}`
   );
 }
-console.log('✔ landing GTM container (GTM-KH28H7KD) and complete button/link analytics tracking verified');
+console.log('✔ landing GA4 tracking (G-WN3HQ9N7DV) and complete button/link analytics tracking verified');
 
 console.log('All Landing & Cloudflare Pages configuration checks passed successfully!');

@@ -10,7 +10,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions, changelog
 ## [Unreleased]
 
 ### Added
-- Google Tag Manager (`GTM-KH28H7KD`) integration on the landing page (`landing/src/app/layout.tsx`) with a typed `dataLayer` event helper (`landing/src/lib/analytics.ts`) tracking installer downloads, CTA/navigation/footer clicks, snippet copies, playground tab switches, and environment switcher selections.
+- Google Analytics 4 (`G-WN3HQ9N7DV`) direct `gtag.js` integration on the landing page (`landing/src/app/layout.tsx`) with typed event helpers (`landing/src/lib/analytics.ts`) tracking installer downloads, CTA/navigation/footer clicks, snippet copies, playground tab switches, and environment switcher selections.
 - `CHANGELOG.md` following Keep a Changelog and Semantic Versioning conventions, populated with project release history.
 - `scripts/changelog.mjs` CLI utility to validate changelog formatting, extract release notes for tags, promote `[Unreleased]` entries for new releases, and validate Conventional Commit messages.
 - `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.gitmessage`, and `.githooks/commit-msg` documenting commit conventions and changelog maintenance steps.

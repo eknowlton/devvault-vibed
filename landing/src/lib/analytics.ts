@@ -1,31 +1,39 @@
 /**
- * Google Tag Manager (GTM) container ID for the DevVault landing site (dv.01a.in).
+ * Google Analytics 4 (GA4) Measurement ID for the DevVault landing site (dv.01a.in).
  */
-export const GTM_ID = "GTM-KH28H7KD";
+export const GA_MEASUREMENT_ID = "G-WN3HQ9N7DV";
 
-export type DataLayerValue = string | number | boolean | undefined;
+export type AnalyticsEventParamValue = string | number | boolean | undefined;
 
-export interface DataLayerEvent {
-  event: string;
-  [key: string]: DataLayerValue;
-}
+export type AnalyticsEventParams = Record<string, AnalyticsEventParamValue>;
 
 declare global {
   interface Window {
-    dataLayer?: DataLayerEvent[];
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
 /**
- * Safely pushes an analytics event onto `window.dataLayer`.
- * Initializes `window.dataLayer` if GTM has not yet loaded or is blocked.
+ * Safely sends a Google Analytics 4 event via `gtag('event', ...)`.
+ * Initializes a `window.gtag` queue shim backed by `window.dataLayer` if called
+ * before `gtag.js` finishes loading.
  */
-export function pushDataLayerEvent(payload: DataLayerEvent): void {
+export function sendGaEvent(
+  eventName: string,
+  params?: AnalyticsEventParams
+): void {
   if (typeof window === "undefined") {
     return;
   }
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push(payload);
+  if (typeof window.gtag !== "function") {
+    window.gtag = function () {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer!.push(arguments);
+    };
+  }
+  window.gtag("event", eventName, params);
 }
 
 export interface DownloadClickParams {
@@ -44,8 +52,7 @@ export function trackDownloadClick({
   location,
   releaseTag,
 }: DownloadClickParams): void {
-  pushDataLayerEvent({
-    event: "download_click",
+  sendGaEvent("download_click", {
     platform,
     asset_name: assetName,
     cta_location: location,
@@ -67,8 +74,7 @@ export function trackCtaClick({
   location,
   destination,
 }: CtaClickParams): void {
-  pushDataLayerEvent({
-    event: "cta_click",
+  sendGaEvent("cta_click", {
     cta_name: ctaName,
     cta_location: location,
     destination,
@@ -79,8 +85,7 @@ export function trackCtaClick({
  * Records copy-to-clipboard actions on terminal/code/API snippets.
  */
 export function trackCodeCopy(snippetId: string): void {
-  pushDataLayerEvent({
-    event: "code_copy",
+  sendGaEvent("code_copy", {
     snippet_id: snippetId,
   });
 }
@@ -89,8 +94,7 @@ export function trackCodeCopy(snippetId: string): void {
  * Records interactive playground tab switches.
  */
 export function trackPlaygroundTab(tabName: "emulator" | "template" | "api"): void {
-  pushDataLayerEvent({
-    event: "playground_tab_switch",
+  sendGaEvent("playground_tab_switch", {
     tab_name: tabName,
   });
 }
@@ -99,8 +103,7 @@ export function trackPlaygroundTab(tabName: "emulator" | "template" | "api"): vo
  * Records active environment preview switcher clicks.
  */
 export function trackEnvironmentSwitch(envName: "dev" | "staging" | "prod"): void {
-  pushDataLayerEvent({
-    event: "environment_switch",
+  sendGaEvent("environment_switch", {
     environment: envName,
   });
 }
