@@ -4,6 +4,28 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_call:
+    inputs:
+      tag_name:
+        description: 'Tag name for release (e.g. v1.0.0)'
+        required: false
+        type: string
+        default: ''
+      draft:
+        description: 'Create as draft release'
+        type: boolean
+        required: false
+        default: false
+      prerelease:
+        description: 'Create as pre-release'
+        type: boolean
+        required: false
+        default: false
+      publish_msstore:
+        description: 'Submit Windows .appx build to Microsoft Store (requires Partner Center secrets)'
+        type: boolean
+        required: false
+        default: true
   workflow_dispatch:
     inputs:
       tag_name:
@@ -38,6 +60,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -73,6 +97,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -86,7 +112,7 @@ jobs:
       - name: Sync Release Version from Tag
         shell: bash
         run: |
-          TAG="${{ github.event.inputs.tag_name }}"
+          TAG="${{ inputs.tag_name || github.event.inputs.tag_name }}"
           if [ -z "$TAG" ] && [[ "${{ github.ref }}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
           fi
@@ -163,6 +189,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -184,8 +212,8 @@ jobs:
       - name: Determine Release Tag
         id: release_info
         run: |
-          if [ -n "${{ github.event.inputs.tag_name }}" ]; then
-            echo "tag=${{ github.event.inputs.tag_name }}" >> $GITHUB_OUTPUT
+          if [ -n "${{ inputs.tag_name || github.event.inputs.tag_name }}" ]; then
+            echo "tag=${{ inputs.tag_name || github.event.inputs.tag_name }}" >> $GITHUB_OUTPUT
           elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
             echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
           else
@@ -219,8 +247,8 @@ jobs:
           tag_name: ${{ steps.release_info.outputs.tag }}
           name: DevVault ${{ steps.release_info.outputs.tag }}
           body_path: ${{ steps.changelog.outputs.body_path }}
-          draft: ${{ github.event.inputs.draft || false }}
-          prerelease: ${{ github.event.inputs.prerelease || false }}
+          draft: ${{ inputs.draft || github.event.inputs.draft || false }}
+          prerelease: ${{ inputs.prerelease || github.event.inputs.prerelease || false }}
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -264,7 +292,7 @@ jobs:
   publish-msstore:
     name: Publish to Microsoft Store
     needs: [test, build]
-    if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.publish_msstore != false }}
+    if: ${{ (github.event_name != 'workflow_dispatch' && github.event_name != 'workflow_call') || (inputs.publish_msstore != false && github.event.inputs.publish_msstore != false) }}
     runs-on: windows-latest
 
     steps:
@@ -288,6 +316,8 @@ jobs:
       - name: Checkout Code
         if: steps.check.outputs.enabled == 'true'
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
 
       - name: Setup Node.js
         if: steps.check.outputs.enabled == 'true'
@@ -304,7 +334,7 @@ jobs:
         if: steps.check.outputs.enabled == 'true'
         shell: bash
         run: |
-          TAG="${{ github.event.inputs.tag_name }}"
+          TAG="${{ inputs.tag_name || github.event.inputs.tag_name }}"
           if [ -z "$TAG" ] && [[ "${{ github.ref }}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
           fi

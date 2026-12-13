@@ -49,6 +49,9 @@ HOME=/tmp npx expo lint
 | **Extract Release Notes** | `npm run changelog:extract -- v1.2.6` | Extracts a tag's section from `CHANGELOG.md` for release notes. |
 | **Cut Changelog Release** | `npm run changelog:release -- 1.3.0` | Promotes `[Unreleased]` entries into a dated release section. |
 | **Check Commit Message** | `npm run commit:check -- "feat: ..."` | Validates Conventional Commit syntax and maps to changelog section. |
+| **Check Version Status** | `npm run version:check` | Compares `package.json` against `master`/`main` & git tags. |
+| **Bump Release Version** | `npm run version:bump -- auto --commit` | Bumps version across manifests, docs, landing page & `CHANGELOG.md`. |
+| **Verify Version Sync** | `npm run version:verify` | Verifies all versioned files and `CHANGELOG.md` are synchronized. |
 
 ---
 

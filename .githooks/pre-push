@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+# Verify version & changelog consistency when pushing directly to master/main.
+# Feature branches (including develop) skip this check so versions are bumped only
+# when preparing/merging a PR into master/main.
+# Enable locally with: git config core.hooksPath .githooks
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/master|refs/heads/main)
+      echo "Verifying version & changelog consistency before pushing to ${remote_ref}..."
+      node scripts/version.mjs verify || exit 1
+      ;;
+  esac
+done
+
+exit 0
