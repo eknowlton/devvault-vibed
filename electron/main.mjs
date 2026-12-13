@@ -50,6 +50,50 @@ const DIST_INDEX = path.join(DIST_DIR, 'index.html');
 const RELEASES_URL = 'https://github.com/eknowlton/devvault-vibed/releases/latest';
 
 let mainWindow = null;
+let lastSelfWriteAt = 0;
+let dataFileWatcher = null;
+let dataWatchTimer = null;
+
+function notifySnippetsChanged(snippets) {
+  if (mainWindow && !mainWindow.isDestroyed() && Array.isArray(snippets)) {
+    mainWindow.webContents.send('sync:snippets-changed', snippets);
+  }
+}
+
+function startDataFileWatcher() {
+  if (dataFileWatcher) return;
+  try {
+    const { dataFile } = getStoragePaths();
+    if (!fs.existsSync(dataFile)) return;
+    dataFileWatcher = fs.watch(dataFile, () => {
+      if (Date.now() - lastSelfWriteAt < 400) return;
+      if (dataWatchTimer) clearTimeout(dataWatchTimer);
+      dataWatchTimer = setTimeout(() => {
+        if (Date.now() - lastSelfWriteAt < 400) return;
+        try {
+          const raw = fs.readFileSync(dataFile, 'utf8');
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            notifySnippetsChanged(parsed);
+          }
+        } catch {}
+      }, 150);
+    });
+  } catch {}
+}
+
+function stopDataFileWatcher() {
+  if (dataWatchTimer) {
+    clearTimeout(dataWatchTimer);
+    dataWatchTimer = null;
+  }
+  if (dataFileWatcher) {
+    try {
+      dataFileWatcher.close();
+    } catch {}
+    dataFileWatcher = null;
+  }
+}
 const updateState = {
   status: 'idle',
   currentVersion: app.getVersion(),
@@ -332,6 +376,10 @@ ipcMain.handle('server:start', async (_event, customConfig) => {
       envSharesFile,
       host: '0.0.0.0',
       silent: false,
+      onSnippetsChanged: (snippets) => {
+        lastSelfWriteAt = Date.now();
+        notifySnippetsChanged(snippets);
+      },
     });
 
     // Mark as enabled in config
@@ -402,6 +450,7 @@ ipcMain.handle('sync:saveSnippets', async (_event, snippets) => {
     const { dataFile } = getStoragePaths();
     const dir = path.dirname(dataFile);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    lastSelfWriteAt = Date.now();
     fs.writeFileSync(dataFile, JSON.stringify(snippets, null, 2), 'utf8');
     return { success: true };
   } catch (err) {
@@ -496,6 +545,7 @@ ipcMain.handle('window:setBounds', (_event, bounds) => {
 app.whenReady().then(async () => {
   protocol.handle(APP_PROTOCOL, createAppProtocolHandler(DIST_DIR));
   await createWindow();
+  startDataFileWatcher();
   void checkForAppUpdates();
 
   // Auto-start embedded API server if previously enabled in server-config.json
@@ -513,6 +563,10 @@ app.whenReady().then(async () => {
         envSharesFile,
         host: '0.0.0.0',
         silent: false,
+        onSnippetsChanged: (snippets) => {
+          lastSelfWriteAt = Date.now();
+          notifySnippetsChanged(snippets);
+        },
       });
     } catch (err) {
       console.warn('[Electron] Auto-start API server encountered an error:', err.message);
@@ -527,6 +581,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('before-quit', async () => {
+  stopDataFileWatcher();
   try {
     await stopApiServer();
   } catch {}

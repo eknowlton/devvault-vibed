@@ -33,6 +33,7 @@ const testSuites = [
   { name: 'Changelog & Commit Conventions', file: 'tests/testChangelogConfig.mjs' },
   { name: 'Social Media & Emulation Export', file: 'tests/testSocialMediaExport.mjs' },
   { name: 'Preseeded & Full Data Cleanup', file: 'tests/testDataCleanup.mjs' },
+  { name: 'CLI Previous Command & Output Capture', file: 'tests/testCliCapture.mjs' },
 ];
 
 async function runSuite(suite) {

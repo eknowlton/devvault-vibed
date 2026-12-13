@@ -114,4 +114,33 @@ assert.ok(
 );
 console.log('✔ landing/src/app/page.tsx includes GitHub Releases, dynamic/versioned Windows & Linux installer links, and FAQ');
 
+// 7. Check Google Tag Manager & dataLayer analytics setup
+const analyticsPath = path.join(rootDir, 'landing', 'src', 'lib', 'analytics.ts');
+assert.ok(fs.existsSync(analyticsPath), 'landing/src/lib/analytics.ts must exist');
+const analyticsContent = fs.readFileSync(analyticsPath, 'utf8');
+assert.ok(
+  analyticsContent.includes('GTM-KH28H7KD'),
+  'landing/src/lib/analytics.ts must configure GTM container ID GTM-KH28H7KD'
+);
+assert.ok(
+  analyticsContent.includes('pushDataLayerEvent') &&
+    analyticsContent.includes('trackDownloadClick') &&
+    analyticsContent.includes('trackCtaClick'),
+  'landing/src/lib/analytics.ts must export pushDataLayerEvent, trackDownloadClick, and trackCtaClick helpers'
+);
+
+const layoutPath = path.join(rootDir, 'landing', 'src', 'app', 'layout.tsx');
+const layoutContent = fs.readFileSync(layoutPath, 'utf8');
+assert.ok(
+  layoutContent.includes('googletagmanager.com/gtm.js') &&
+    layoutContent.includes('googletagmanager.com/ns.html') &&
+    layoutContent.includes('GTM_ID'),
+  'landing/src/app/layout.tsx must load GTM script and noscript fallback using GTM_ID'
+);
+assert.ok(
+  landingPageContent.includes('trackDownloadClick') && landingPageContent.includes('trackCtaClick'),
+  'landing/src/app/page.tsx must wire download and CTA analytics events'
+);
+console.log('✔ landing GTM container (GTM-KH28H7KD) and dataLayer event helpers are configured');
+
 console.log('All Landing & Cloudflare Pages configuration checks passed successfully!');

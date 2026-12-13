@@ -88,6 +88,7 @@ export interface ElectronAPI {
   onServerStateChange: (callback: (data: { running: boolean; port?: number; url?: string }) => void) => () => void;
   saveSnippetsToFile: (snippets: any[]) => Promise<{ success: boolean; error?: string }>;
   loadSnippetsFromFile: () => Promise<any[] | null>;
+  onSnippetsChanged?: (callback: (snippets: any[]) => void) => () => void;
   openExternal: (url: string) => Promise<boolean>;
 }
 

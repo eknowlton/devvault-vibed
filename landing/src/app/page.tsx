@@ -3,6 +3,12 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import {
+  trackCodeCopy,
+  trackCtaClick,
+  trackDownloadClick,
+  trackPlaygroundTab,
+} from "@/lib/analytics";
+import {
   Terminal,
   Zap,
   Globe,
@@ -161,6 +167,7 @@ export default function LandingPage() {
   const handleCopy = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
     setCopiedText(id);
+    trackCodeCopy(id);
     setTimeout(() => setCopiedText(null), 2000);
   };
 
@@ -228,6 +235,13 @@ export default function LandingPage() {
               href="https://github.com/eknowlton/devvault-vibed/releases"
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackCtaClick({
+                  ctaName: "releases",
+                  location: "header",
+                  destination: REPO_RELEASES_BASE,
+                })
+              }
               className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-mono text-emerald-400 transition"
             >
               <Download className="w-3.5 h-3.5" />
@@ -237,6 +251,13 @@ export default function LandingPage() {
               href="https://github.com/eknowlton/devvault-vibed"
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackCtaClick({
+                  ctaName: "github",
+                  location: "header",
+                  destination: "https://github.com/eknowlton/devvault-vibed",
+                })
+              }
               className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900/60 hover:bg-slate-800 text-xs font-mono text-slate-300 hover:text-white transition"
             >
               <span>GitHub</span>
@@ -244,6 +265,13 @@ export default function LandingPage() {
             </a>
             <a
               href="#downloads"
+              onClick={() =>
+                trackCtaClick({
+                  ctaName: "get_devvault",
+                  location: "header",
+                  destination: "#downloads",
+                })
+              }
               className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)]"
             >
               <Download className="w-4 h-4" />
@@ -294,6 +322,14 @@ export default function LandingPage() {
               href={releaseDownloads.winSetup.url}
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackDownloadClick({
+                  platform: "windows",
+                  assetName: releaseDownloads.winSetup.name,
+                  location: "hero",
+                  releaseTag: releaseDownloads.tag,
+                })
+              }
               className="inline-flex items-center space-x-2.5 px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-base transition shadow-[0_0_25px_rgba(16,185,129,0.35)] hover:shadow-[0_0_35px_rgba(16,185,129,0.5)]"
             >
               <Download className="w-5 h-5" />
@@ -301,12 +337,26 @@ export default function LandingPage() {
             </a>
             <a
               href="#downloads"
+              onClick={() =>
+                trackCtaClick({
+                  ctaName: "all_os_downloads",
+                  location: "hero",
+                  destination: "#downloads",
+                })
+              }
               className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-semibold text-base transition hover:border-cyan-400/70"
             >
               <span>All OS Downloads</span>
             </a>
             <a
               href="#interactive"
+              onClick={() =>
+                trackCtaClick({
+                  ctaName: "interactive_demo",
+                  location: "hero",
+                  destination: "#interactive",
+                })
+              }
               className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold text-base transition hover:border-slate-600"
             >
               <Terminal className="w-5 h-5 text-emerald-400" />
@@ -314,6 +364,13 @@ export default function LandingPage() {
             </a>
             <a
               href={FEEDBACK_MAILTO_URL}
+              onClick={() =>
+                trackCtaClick({
+                  ctaName: "send_feedback",
+                  location: "hero",
+                  destination: "mailto",
+                })
+              }
               className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-xl border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 font-semibold text-base transition hover:border-purple-400/70"
             >
               <span>Send Feedback</span>
@@ -338,7 +395,10 @@ export default function LandingPage() {
               {/* Playground Switcher Tabs */}
               <div className="flex items-center space-x-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-xs font-mono">
                 <button
-                  onClick={() => setActiveTab("emulator")}
+                  onClick={() => {
+                    setActiveTab("emulator");
+                    trackPlaygroundTab("emulator");
+                  }}
                   className={`px-3 py-1 rounded-md transition ${
                     activeTab === "emulator"
                       ? "bg-emerald-500/20 text-emerald-400 font-semibold"
@@ -348,7 +408,10 @@ export default function LandingPage() {
                   ⚡ Emulation
                 </button>
                 <button
-                  onClick={() => setActiveTab("template")}
+                  onClick={() => {
+                    setActiveTab("template");
+                    trackPlaygroundTab("template");
+                  }}
                   className={`px-3 py-1 rounded-md transition ${
                     activeTab === "template"
                       ? "bg-emerald-500/20 text-emerald-400 font-semibold"
@@ -358,7 +421,10 @@ export default function LandingPage() {
                   🧩 Live Template
                 </button>
                 <button
-                  onClick={() => setActiveTab("api")}
+                  onClick={() => {
+                    setActiveTab("api");
+                    trackPlaygroundTab("api");
+                  }}
                   className={`px-3 py-1 rounded-md transition ${
                     activeTab === "api"
                       ? "bg-emerald-500/20 text-emerald-400 font-semibold"
@@ -966,6 +1032,13 @@ export default function LandingPage() {
               href="https://github.com/eknowlton/devvault-vibed/releases"
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackCtaClick({
+                  ctaName: "view_all_releases",
+                  location: "downloads",
+                  destination: REPO_RELEASES_BASE,
+                })
+              }
               className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/40 hover:border-emerald-500/80 text-emerald-400 hover:text-emerald-300 font-mono text-xs sm:text-sm font-semibold transition shadow-[0_0_20px_rgba(16,185,129,0.15)] hover:shadow-[0_0_25px_rgba(16,185,129,0.3)]"
             >
               <Download className="w-4 h-4" />
@@ -992,6 +1065,14 @@ export default function LandingPage() {
                     href={releaseDownloads.linuxAppImage.url}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() =>
+                      trackDownloadClick({
+                        platform: "linux",
+                        assetName: releaseDownloads.linuxAppImage.name,
+                        location: "downloads_card",
+                        releaseTag: releaseDownloads.tag,
+                      })
+                    }
                     className="flex items-center space-x-2 hover:text-emerald-400 transition"
                   >
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1004,6 +1085,14 @@ export default function LandingPage() {
                     href={releaseDownloads.linuxDeb.url}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() =>
+                      trackDownloadClick({
+                        platform: "linux",
+                        assetName: releaseDownloads.linuxDeb.name,
+                        location: "downloads_card",
+                        releaseTag: releaseDownloads.tag,
+                      })
+                    }
                     className="flex items-center space-x-2 hover:text-emerald-400 transition"
                   >
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1016,6 +1105,14 @@ export default function LandingPage() {
                     href={releaseDownloads.linuxTarGz.url}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() =>
+                      trackDownloadClick({
+                        platform: "linux",
+                        assetName: releaseDownloads.linuxTarGz.name,
+                        location: "downloads_card",
+                        releaseTag: releaseDownloads.tag,
+                      })
+                    }
                     className="flex items-center space-x-2 hover:text-emerald-400 transition"
                   >
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1029,6 +1126,14 @@ export default function LandingPage() {
               href={releaseDownloads.linuxAppImage.url}
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackDownloadClick({
+                  platform: "linux",
+                  assetName: releaseDownloads.linuxAppImage.name,
+                  location: "downloads_card",
+                  releaseTag: releaseDownloads.tag,
+                })
+              }
               className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center font-semibold text-sm text-slate-200 transition hover:border-emerald-500/50 flex items-center justify-center space-x-2"
             >
               <Download className="w-4 h-4 text-emerald-400" />
@@ -1057,6 +1162,14 @@ export default function LandingPage() {
                     href={releaseDownloads.winSetup.url}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() =>
+                      trackDownloadClick({
+                        platform: "windows",
+                        assetName: releaseDownloads.winSetup.name,
+                        location: "downloads_card",
+                        releaseTag: releaseDownloads.tag,
+                      })
+                    }
                     className="flex items-center space-x-2 text-cyan-300 hover:text-cyan-200 transition font-semibold"
                   >
                     <Check className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -1069,6 +1182,14 @@ export default function LandingPage() {
                     href={releaseDownloads.winPortable.url}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() =>
+                      trackDownloadClick({
+                        platform: "windows",
+                        assetName: releaseDownloads.winPortable.name,
+                        location: "downloads_card",
+                        releaseTag: releaseDownloads.tag,
+                      })
+                    }
                     className="flex items-center space-x-2 hover:text-cyan-300 transition"
                   >
                     <Check className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -1081,6 +1202,14 @@ export default function LandingPage() {
                     href={releaseDownloads.winZip.url}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() =>
+                      trackDownloadClick({
+                        platform: "windows",
+                        assetName: releaseDownloads.winZip.name,
+                        location: "downloads_card",
+                        releaseTag: releaseDownloads.tag,
+                      })
+                    }
                     className="flex items-center space-x-2 hover:text-cyan-300 transition"
                   >
                     <Check className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -1094,6 +1223,14 @@ export default function LandingPage() {
               href={releaseDownloads.winSetup.url}
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackDownloadClick({
+                  platform: "windows",
+                  assetName: releaseDownloads.winSetup.name,
+                  location: "downloads_card",
+                  releaseTag: releaseDownloads.tag,
+                })
+              }
               className="w-full py-3 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-center font-bold text-sm text-slate-950 transition shadow-[0_0_20px_rgba(34,211,238,0.25)] flex items-center justify-center space-x-2"
             >
               <Download className="w-4 h-4" />
@@ -1137,6 +1274,13 @@ export default function LandingPage() {
               href="https://github.com/eknowlton/devvault-vibed/releases"
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackCtaClick({
+                  ctaName: "macos_releases",
+                  location: "downloads",
+                  destination: REPO_RELEASES_BASE,
+                })
+              }
               className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center font-semibold text-sm text-slate-200 transition hover:border-purple-500/50 flex items-center justify-center space-x-2"
             >
               <span>View Releases &amp; Source</span>

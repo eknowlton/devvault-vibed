@@ -851,55 +851,550 @@ export async function saveCapturedCommandToDevVault(snippet, options = {}) {
 }
 
 /**
- * Creates a readline interface, falling back to /dev/tty when stdin was piped.
+ * Creates a readline interface with line buffering, falling back to /dev/tty when stdin was piped.
  */
-export function createInteractivePromptIO() {
-  if (process.stdin.isTTY) {
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
+export function createInteractivePromptIO(customStreams) {
+  let rl;
+  let outputStream;
+  let extraCleanup = null;
+
+  if (customStreams && customStreams.input) {
+    outputStream = customStreams.output || process.stdout;
+    rl = readline.createInterface({
+      input: customStreams.input,
+      output: outputStream,
     });
-    return {
-      rl,
-      close: () => rl.close(),
-    };
+  } else if (process.stdin.isTTY) {
+    outputStream = process.stdout;
+    rl = readline.createInterface({
+      input: process.stdin,
+      output: outputStream,
+    });
+  } else {
+    // When stdin is piped (e.g. `!! | devvault capture`), open /dev/tty for interactive prompts
+    try {
+      const ttyFd = fs.openSync('/dev/tty', 'r');
+      const ttyInput = fs.createReadStream(null, { fd: ttyFd, autoClose: true });
+      outputStream = process.stdout;
+      rl = readline.createInterface({
+        input: ttyInput,
+        output: outputStream,
+      });
+      extraCleanup = () => ttyInput.destroy();
+    } catch {
+      return null;
+    }
   }
 
-  // When stdin is piped (e.g. `!! | devvault capture`), open /dev/tty for interactive prompts
-  try {
-    const ttyFd = fs.openSync('/dev/tty', 'r');
-    const ttyInput = fs.createReadStream(null, { fd: ttyFd, autoClose: true });
-    const rl = readline.createInterface({
-      input: ttyInput,
-      output: process.stdout,
+  const lineQueue = [];
+  const waitingResolvers = [];
+  let isClosed = false;
+
+  rl.on('line', (line) => {
+    if (waitingResolvers.length > 0) {
+      const resolve = waitingResolvers.shift();
+      resolve(line);
+    } else {
+      lineQueue.push(line);
+    }
+  });
+
+  rl.on('close', () => {
+    isClosed = true;
+    while (waitingResolvers.length > 0) {
+      const resolve = waitingResolvers.shift();
+      resolve('');
+    }
+  });
+
+  const ask = (question) => {
+    if (lineQueue.length > 0) {
+      if (question && outputStream) outputStream.write(question);
+      return Promise.resolve(lineQueue.shift());
+    }
+    if (isClosed) {
+      return Promise.resolve('');
+    }
+    if (question && outputStream) outputStream.write(question);
+    return new Promise((resolve) => {
+      waitingResolvers.push(resolve);
     });
-    return {
-      rl,
-      close: () => {
-        rl.close();
-        ttyInput.destroy();
-      },
-    };
-  } catch {
-    return null;
-  }
+  };
+
+  return {
+    rl,
+    ask,
+    close: () => {
+      rl.close();
+      extraCleanup?.();
+    },
+  };
 }
 
-export function askLine(rl, question) {
+export function askLine(ioOrRl, question) {
+  if (ioOrRl && typeof ioOrRl.ask === 'function') {
+    return ioOrRl.ask(question);
+  }
   return new Promise((resolve) => {
-    rl.question(question, (answer) => resolve(answer));
+    ioOrRl.question(question, (answer) => resolve(answer));
   });
 }
 
-export async function askMultiline(rl, headerText) {
-  console.log(headerText);
+export async function askMultiline(ioOrRl, headerText, log = console.log) {
+  log(headerText);
   const lines = [];
   while (true) {
-    const line = await askLine(rl, '> ');
+    const line = await askLine(ioOrRl, '> ');
     if (line.trim() === '.') break;
     lines.push(line);
   }
   return lines.join('\n').replace(/\n+$/, '');
+}
+
+function normalizeChoice(value, allowed, fallback) {
+  const lower = String(value || '').trim().toLowerCase();
+  return allowed.includes(lower) ? lower : fallback;
+}
+
+function parseTagsInput(raw, fallbackTags) {
+  if (raw === undefined) return fallbackTags;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return fallbackTags;
+  return Array.from(
+    new Set(
+      trimmed
+        .split(',')
+        .map((t) => t.trim().toLowerCase().replace(/^#/, ''))
+        .filter(Boolean)
+    )
+  );
+}
+
+function suggestTitleFromCommand(command) {
+  const singleLine = String(command || '').split('\n')[0].trim();
+  if (!singleLine) return 'Captured CLI Command';
+  return singleLine.length > 64 ? `${singleLine.slice(0, 61)}...` : singleLine;
+}
+
+/**
+ * Full CLI capture workflow: detects previous command & output, prompts for missing fields,
+ * and persists the entry to DevVault (API server or local devvault-data.json).
+ */
+export async function runCaptureFlow({
+  flags = {},
+  pipedOutput = '',
+  io: providedIo,
+  env = process.env,
+  cwd = process.cwd(),
+  homeDir = os.homedir(),
+  platform: osPlatform = process.platform,
+  fetchImpl = fetch,
+  log = console.log,
+  errorLog = console.error,
+  colors = {
+    reset: '',
+    bold: '',
+    dim: '',
+    cyan: '',
+    green: '',
+    yellow: '',
+    red: '',
+  },
+} = {}) {
+  const c = colors;
+  const printOutputPreview = (output) => {
+    if (!output) return;
+    const lines = output.split('\n');
+    const preview = lines.slice(0, 8);
+    log(`${c.dim}┌─ Captured Output (${lines.length} line${lines.length === 1 ? '' : 's'}) ─────────────────${c.reset}`);
+    for (const line of preview) {
+      log(`${c.dim}│${c.reset} ${line}`);
+    }
+    if (lines.length > 8) {
+      log(`${c.dim}│ ... (${lines.length - 8} more line${lines.length - 8 === 1 ? '' : 's'})${c.reset}`);
+    }
+    log(`${c.dim}└───────────────────────────────────────────────────${c.reset}`);
+  };
+
+  const detected = flags.cmd ? null : detectPreviousCommand({ env, homeDir, platform: osPlatform });
+
+  let command = flags.cmd ? flags.cmd.trim() : detected?.command || '';
+  let expectedOutput =
+    flags.output !== undefined
+      ? stripAnsi(flags.output)
+      : pipedOutput
+        ? pipedOutput
+        : detected?.source === 'last-run' && detected.output
+          ? stripAnsi(detected.output)
+          : '';
+  let outputSource =
+    flags.output !== undefined
+      ? 'flag'
+      : pipedOutput
+        ? 'stdin'
+        : detected?.source === 'last-run' && detected.output
+          ? 'last-run'
+          : '';
+
+  let terminalMeta = buildTerminalMetadata({
+    user: detected?.simulatedUser,
+    host: detected?.simulatedHost,
+    cwd: detected?.simulatedCwd || cwd,
+    homeDir,
+    durationMs: detected?.durationMs,
+  });
+
+  if (!expectedOutput && command && !flags.rerun) {
+    const tmuxCaptured = captureTmuxOutput(command, env);
+    if (tmuxCaptured) {
+      expectedOutput = tmuxCaptured;
+      outputSource = 'tmux';
+    }
+  }
+
+  const io = providedIo !== undefined ? providedIo : flags.yes ? null : createInteractivePromptIO();
+  const shouldCloseIo = providedIo === undefined && Boolean(io);
+
+  try {
+    log(`\n${c.bold}${c.cyan}⚡ DevVault Command Capture${c.reset}`);
+
+    if (!command) {
+      if (!io) {
+        errorLog(
+          `${c.red}Error:${c.reset} Could not auto-detect the previously ran command. Pass ${c.cyan}--cmd "<command>"${c.reset}.`
+        );
+        return { exitCode: 1, saved: false };
+      }
+      log(`${c.yellow}Could not auto-detect a previous command from shell history.${c.reset}`);
+      while (!command) {
+        command = (await askLine(io, `${c.bold}Command * (required):${c.reset} `)).trim();
+      }
+    } else {
+      const sourceLabel = flags.cmd
+        ? 'provided via --cmd'
+        : detected?.source === 'last-run'
+          ? 'from devvault run'
+          : detected?.source === 'shell-hook'
+            ? 'from shell hook'
+            : detected?.source === 'history'
+              ? `from ${path.basename(detected.historyFile)}`
+              : 'detected';
+      log(`${c.dim}Detected previous command (${sourceLabel}):${c.reset}`);
+      log(`  ${c.green}$ ${command}${c.reset}\n`);
+    }
+
+    if (flags.rerun && !expectedOutput) {
+      log(`${c.cyan}Re-running command to capture output...${c.reset}\n`);
+      const runRes = await runAndCaptureCommand(command, {
+        cwd,
+        env,
+        homeDir,
+        streamOutput: true,
+        saveState: false,
+      });
+      expectedOutput = runRes.output;
+      outputSource = `re-run (exit ${runRes.exitCode}, ${runRes.executionDuration})`;
+      terminalMeta = buildTerminalMetadata({
+        cwd,
+        homeDir,
+        durationMs: runRes.durationMs,
+      });
+      log('');
+    }
+
+    if (io) {
+      const editedCmd = (
+        await askLine(io, `${c.bold}Command${c.reset} ${c.dim}(Enter to keep, or type replacement)${c.reset}: `)
+      ).trim();
+      if (editedCmd && editedCmd !== command) {
+        command = editedCmd;
+      }
+
+      if (flags.output === undefined) {
+        if (expectedOutput) {
+          log('');
+          printOutputPreview(expectedOutput);
+          const ans = (
+            await askLine(
+              io,
+              `${c.bold}Use captured output (${outputSource})?${c.reset} [Y/r(e-run)/p(aste)/c(lear)] (Y): `
+            )
+          )
+            .trim()
+            .toLowerCase();
+
+          if (ans === 'r' || ans === 'rerun') {
+            log('');
+            const runRes = await runAndCaptureCommand(command, {
+              cwd,
+              env,
+              homeDir,
+              streamOutput: true,
+              saveState: false,
+            });
+            expectedOutput = runRes.output;
+            terminalMeta = buildTerminalMetadata({
+              cwd,
+              homeDir,
+              durationMs: runRes.durationMs,
+            });
+            log('');
+          } else if (ans === 'p' || ans === 'paste') {
+            expectedOutput = await askMultiline(
+              io,
+              `${c.dim}Paste/type output below. Enter a single "." on its own line to finish:${c.reset}`,
+              log
+            );
+          } else if (ans === 'c' || ans === 'clear' || ans === 'n') {
+            expectedOutput = '';
+          }
+        } else if (!flags.noRerun) {
+          log(`${c.yellow}No output was captured automatically for this command.${c.reset}`);
+          log(`  ${c.cyan}[1]${c.reset} Re-run command now and capture stdout/stderr & timing`);
+          log(`  ${c.cyan}[2]${c.reset} Paste / type output manually`);
+          log(`  ${c.cyan}[3]${c.reset} Read output from clipboard`);
+          log(`  ${c.cyan}[4]${c.reset} Skip (leave output empty)`);
+          const choice = (await askLine(io, `${c.bold}Choose [1-4]${c.reset} (4): `)).trim();
+
+          if (choice === '1' || choice.toLowerCase() === 'r') {
+            log('');
+            const runRes = await runAndCaptureCommand(command, {
+              cwd,
+              env,
+              homeDir,
+              streamOutput: true,
+              saveState: false,
+            });
+            expectedOutput = runRes.output;
+            terminalMeta = buildTerminalMetadata({
+              cwd,
+              homeDir,
+              durationMs: runRes.durationMs,
+            });
+            log(
+              `\n${c.green}✔ Captured ${expectedOutput ? `${expectedOutput.split('\n').length} line(s)` : 'empty output'} in ${runRes.executionDuration}${c.reset}`
+            );
+          } else if (choice === '2' || choice.toLowerCase() === 'p') {
+            expectedOutput = await askMultiline(
+              io,
+              `${c.dim}Paste/type output below. Enter a single "." on its own line to finish:${c.reset}`,
+              log
+            );
+          } else if (choice === '3' || choice.toLowerCase() === 'c') {
+            const clip = readSystemClipboard();
+            if (clip) {
+              expectedOutput = clip;
+              printOutputPreview(expectedOutput);
+            } else {
+              log(`${c.yellow}Clipboard was empty or no clipboard utility was available.${c.reset}`);
+            }
+          }
+        }
+      }
+    }
+
+    const inferred = inferCommandMetadata(command, { shell: env.SHELL || '' });
+
+    let title = flags.title ? flags.title.trim() : '';
+    let type = flags.type
+      ? normalizeChoice(flags.type, ['command', 'recipe', 'snippet'], inferred.type)
+      : inferred.type;
+    let category = flags.category ? flags.category.trim() : inferred.category;
+    let description = flags.description !== undefined ? flags.description.trim() : '';
+    let tags = parseTagsInput(flags.tags, inferred.tags);
+    let language = flags.language ? flags.language.trim().toLowerCase() : inferred.language;
+    let platform = flags.platform
+      ? normalizeChoice(flags.platform, ['all', 'linux', 'macos', 'windows'], 'all')
+      : 'all';
+    let isPrivate = flags.isPrivate !== undefined ? Boolean(flags.isPrivate) : false;
+    let starred = flags.starred !== undefined ? Boolean(flags.starred) : false;
+    let simulatedComment = flags.comment ? flags.comment.trim() : '';
+
+    if (io) {
+      log(`\n${c.bold}Enter DevVault entry details:${c.reset}`);
+      const suggestedTitle = suggestTitleFromCommand(command);
+      while (!title) {
+        const answer = (
+          await askLine(io, `${c.bold}Title *${c.reset} ${c.dim}[${suggestedTitle}]${c.reset}: `)
+        ).trim();
+        title = answer || suggestedTitle;
+      }
+
+      if (!flags.type) {
+        const typeAns = await askLine(
+          io,
+          `${c.bold}Type${c.reset} [command/recipe/snippet] ${c.dim}(${type})${c.reset}: `
+        );
+        if (typeAns.trim()) {
+          type = normalizeChoice(typeAns, ['command', 'recipe', 'snippet'], type);
+        }
+      }
+
+      if (!flags.category) {
+        const catAns = (
+          await askLine(io, `${c.bold}Category${c.reset} ${c.dim}(${category})${c.reset}: `)
+        ).trim();
+        if (catAns) category = catAns;
+      }
+
+      if (flags.description === undefined) {
+        description = (
+          await askLine(io, `${c.bold}Description${c.reset} ${c.dim}(optional)${c.reset}: `)
+        ).trim();
+      }
+
+      if (flags.tags === undefined) {
+        const defaultTagsStr = tags.join(', ');
+        const tagsAns = await askLine(
+          io,
+          `${c.bold}Tags${c.reset} ${c.dim}(comma-separated) [${defaultTagsStr}]${c.reset}: `
+        );
+        if (tagsAns.trim()) {
+          tags = parseTagsInput(tagsAns, tags);
+        }
+      }
+
+      if (!flags.language) {
+        const langAns = (
+          await askLine(io, `${c.bold}Language / Shell${c.reset} ${c.dim}(${language})${c.reset}: `)
+        ).trim();
+        if (langAns) language = langAns.toLowerCase();
+      }
+
+      if (!flags.platform) {
+        const platAns = await askLine(
+          io,
+          `${c.bold}Platform${c.reset} [all/linux/macos/windows] ${c.dim}(${platform})${c.reset}: `
+        );
+        if (platAns.trim()) {
+          platform = normalizeChoice(platAns, ['all', 'linux', 'macos', 'windows'], platform);
+        }
+      }
+
+      if (flags.isPrivate === undefined) {
+        const visAns = (
+          await askLine(
+            io,
+            `${c.bold}Visibility${c.reset} [public/private] ${c.dim}(${isPrivate ? 'private' : 'public'})${c.reset}: `
+          )
+        )
+          .trim()
+          .toLowerCase();
+        if (visAns === 'private' || visAns === 'p' || visAns === 'yes') isPrivate = true;
+        else if (visAns === 'public') isPrivate = false;
+      }
+
+      if (flags.starred === undefined) {
+        const starAns = (await askLine(io, `${c.bold}Star this entry?${c.reset} [y/N]: `))
+          .trim()
+          .toLowerCase();
+        starred = starAns === 'y' || starAns === 'yes';
+      }
+
+      if (flags.comment === undefined && type !== 'snippet') {
+        simulatedComment = (
+          await askLine(
+            io,
+            `${c.bold}Terminal comment${c.reset} ${c.dim}(optional # note shown in emulator/card)${c.reset}: `
+          )
+        ).trim();
+      }
+    } else if (!title) {
+      title = suggestTitleFromCommand(command);
+    }
+
+    const snippet = {
+      title,
+      content: command,
+      type,
+      language,
+      description,
+      tags,
+      category,
+      platform,
+      starred,
+      isPrivate,
+      ...(expectedOutput ? { expectedOutput } : {}),
+      ...(terminalMeta.executionDuration ? { executionDuration: terminalMeta.executionDuration } : {}),
+      ...(terminalMeta.simulatedPrompt ? { simulatedPrompt: terminalMeta.simulatedPrompt } : {}),
+      ...(terminalMeta.simulatedUser ? { simulatedUser: terminalMeta.simulatedUser } : {}),
+      ...(terminalMeta.simulatedHost ? { simulatedHost: terminalMeta.simulatedHost } : {}),
+      ...(terminalMeta.simulatedCwd ? { simulatedCwd: terminalMeta.simulatedCwd } : {}),
+      ...(simulatedComment ? { simulatedComment } : {}),
+    };
+
+    if (io) {
+      log(`\n${c.dim}───────────────────────────────────────────────────${c.reset}`);
+      log(`${c.bold}Title:${c.reset}       ${snippet.title}`);
+      log(`${c.bold}Type:${c.reset}        ${snippet.type.toUpperCase()} (${snippet.language} • ${snippet.platform})`);
+      log(`${c.bold}Category:${c.reset}    ${snippet.category}`);
+      log(`${c.bold}Tags:${c.reset}        ${snippet.tags.map((t) => `#${t}`).join(' ') || '(none)'}`);
+      log(`${c.bold}Visibility:${c.reset}  ${snippet.isPrivate ? '🔒 Private' : '🌐 Public'}${snippet.starred ? ' • ★ Starred' : ''}`);
+      log(`${c.bold}Command:${c.reset}     ${snippet.content}`);
+      if (snippet.expectedOutput) {
+        const lineCount = snippet.expectedOutput.split('\n').length;
+        log(`${c.bold}Output:${c.reset}      ${lineCount} line${lineCount === 1 ? '' : 's'} captured${snippet.executionDuration ? ` (${snippet.executionDuration})` : ''}`);
+      } else {
+        log(`${c.bold}Output:${c.reset}      ${c.dim}(none)${c.reset}`);
+      }
+      log(`${c.dim}───────────────────────────────────────────────────${c.reset}`);
+
+      const confirm = (await askLine(io, `${c.bold}Save to DevVault?${c.reset} [Y/n]: `))
+        .trim()
+        .toLowerCase();
+      if (confirm === 'n' || confirm === 'no') {
+        log(`${c.yellow}Capture cancelled. Nothing was saved.${c.reset}`);
+        return { exitCode: 0, saved: false, cancelled: true };
+      }
+    }
+
+    const saveOpts = {
+      serverUrl: flags.serverUrl,
+      token: flags.token,
+      dataFile: flags.dataFile,
+      allowDuplicate: flags.allowDuplicate,
+      env,
+      cwd,
+      homeDir,
+      platform: osPlatform,
+      fetchImpl,
+    };
+
+    let result = await saveCapturedCommandToDevVault(snippet, saveOpts);
+
+    if (result.duplicate && io && !flags.allowDuplicate) {
+      log(`\n${c.yellow}⚠ Duplicate detected:${c.reset} ${result.reason}`);
+      const force = (await askLine(io, `${c.bold}Add anyway?${c.reset} [y/N]: `)).trim().toLowerCase();
+      if (force === 'y' || force === 'yes') {
+        result = await saveCapturedCommandToDevVault(snippet, {
+          ...saveOpts,
+          allowDuplicate: true,
+        });
+      }
+    }
+
+    if (result.duplicate) {
+      log(`\n${c.yellow}⚠ Skipped duplicate:${c.reset} ${result.reason}`);
+      log(`${c.dim}Pass --allow-duplicate to save it anyway.${c.reset}`);
+      return { exitCode: 2, saved: false, duplicate: true, result };
+    }
+
+    if (result.saved) {
+      const targetDesc =
+        result.destination === 'api'
+          ? `DevVault API (${result.serverUrl})`
+          : `DevVault vault file (${result.dataFile})`;
+      log(`\n${c.green}✔ Added "${result.snippet.title}" to ${targetDesc}${c.reset}`);
+      log(`${c.dim}  ID: ${result.snippet.id}${c.reset}\n`);
+      return { exitCode: 0, saved: true, result };
+    }
+
+    return { exitCode: 1, saved: false, result };
+  } finally {
+    if (shouldCloseIo) {
+      io.close();
+    }
+  }
 }
 
 /**

@@ -77,6 +77,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // File synchronization
   saveSnippetsToFile: (snippets) => ipcRenderer.invoke('sync:saveSnippets', snippets),
   loadSnippetsFromFile: () => ipcRenderer.invoke('sync:loadSnippets'),
+  onSnippetsChanged: (callback) => {
+    const subscription = (_event, snippets) => callback(snippets);
+    ipcRenderer.on('sync:snippets-changed', subscription);
+    return () => ipcRenderer.removeListener('sync:snippets-changed', subscription);
+  },
 
   // External Links
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),

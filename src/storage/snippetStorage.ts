@@ -16,6 +16,15 @@ export const DEFAULT_SERVER_CONFIG: ServerConfig = {
 
 export async function getStoredSnippets(): Promise<Snippet[]> {
   try {
+    if (typeof window !== 'undefined' && window.electronAPI?.loadSnippetsFromFile) {
+      const fileSnippets = await window.electronAPI.loadSnippetsFromFile();
+      if (Array.isArray(fileSnippets)) {
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(fileSnippets));
+        await AsyncStorage.setItem(INITIALIZED_KEY, 'true');
+        return fileSnippets;
+      }
+    }
+
     const isInitialized = await AsyncStorage.getItem(INITIALIZED_KEY);
     const rawData = await AsyncStorage.getItem(STORAGE_KEY);
 
@@ -34,11 +43,21 @@ export async function getStoredSnippets(): Promise<Snippet[]> {
   }
 }
 
+export async function syncExternalSnippets(snippets: Snippet[]): Promise<Snippet[]> {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(snippets));
+    await AsyncStorage.setItem(INITIALIZED_KEY, 'true');
+  } catch (err) {
+    console.error('Failed to sync external snippets:', err);
+  }
+  return snippets;
+}
+
 export async function persistSnippets(snippets: Snippet[]): Promise<boolean> {
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(snippets));
     if (typeof window !== 'undefined' && window.electronAPI?.saveSnippetsToFile) {
-      window.electronAPI.saveSnippetsToFile(snippets).catch(() => {});
+      await window.electronAPI.saveSnippetsToFile(snippets).catch(() => {});
     }
     return true;
   } catch (err) {

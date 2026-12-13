@@ -246,7 +246,7 @@ export function createApiServer(options = {}) {
     } catch (e) {
       console.warn('[DevVault] Note: could not write seed snippets to dataFile:', e.message);
     }
-    return DEFAULT_SNIPPETS;
+    return [...DEFAULT_SNIPPETS];
   }
 
   function saveSnippets(snippets) {

@@ -20,6 +20,7 @@ import {
   getStoredServerConfig,
   incrementSnippetCopyCount,
   removeSnippet,
+  syncExternalSnippets,
   toggleSnippetStar,
   toggleSnippetVisibility,
 } from './src/storage/snippetStorage';
@@ -155,7 +156,17 @@ export default function App() {
     electronAPI.getUpdateState().then(setUpdateState).catch((error) => {
       console.error('[App] Unable to read update status:', error);
     });
-    return unsubscribe;
+    const unsubscribeSnippets = electronAPI.onSnippetsChanged?.((updatedSnippets) => {
+      if (Array.isArray(updatedSnippets)) {
+        void syncExternalSnippets(updatedSnippets).then((synced) => {
+          setSnippets(synced);
+        });
+      }
+    });
+    return () => {
+      unsubscribe();
+      unsubscribeSnippets?.();
+    };
   }, [isElectron]);
 
   const handleCheckForUpdates = async () => {
