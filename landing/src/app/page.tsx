@@ -6,6 +6,7 @@ import {
   trackCodeCopy,
   trackCtaClick,
   trackDownloadClick,
+  trackEnvironmentSwitch,
   trackPlaygroundTab,
 } from "@/lib/analytics";
 import {
@@ -191,6 +192,13 @@ export default function LandingPage() {
                 href="https://github.com/eknowlton/devvault-vibed/releases"
                 target="_blank"
                 rel="noreferrer"
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: "version_badge_releases",
+                    location: "header",
+                    destination: REPO_RELEASES_BASE,
+                  })
+                }
                 className="ml-2 text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition inline-flex items-center space-x-1"
                 title="View GitHub Releases"
               >
@@ -201,28 +209,40 @@ export default function LandingPage() {
           </div>
 
           <nav className="hidden md:flex items-center space-x-8 text-sm font-medium text-slate-300">
-            <a href="#features" className="hover:text-emerald-400 transition">
-              Features
-            </a>
-            <a href="#interactive" className="hover:text-emerald-400 transition">
-              Playground
-            </a>
-            <a href="#environments" className="hover:text-emerald-400 transition">
-              Environments
-            </a>
-            <a href="#api" className="hover:text-emerald-400 transition">
-              REST API
-            </a>
-            <a href="#downloads" className="hover:text-emerald-400 transition">
-              Downloads
-            </a>
-            <a href="#faq" className="hover:text-emerald-400 transition">
-              FAQ
-            </a>
+            {[
+              { href: "#features", label: "Features", ctaName: "nav_features" },
+              { href: "#interactive", label: "Playground", ctaName: "nav_playground" },
+              { href: "#environments", label: "Environments", ctaName: "nav_environments" },
+              { href: "#api", label: "REST API", ctaName: "nav_rest_api" },
+              { href: "#downloads", label: "Downloads", ctaName: "nav_downloads" },
+              { href: "#faq", label: "FAQ", ctaName: "nav_faq" },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: item.ctaName,
+                    location: "header",
+                    destination: item.href,
+                  })
+                }
+                className="hover:text-emerald-400 transition"
+              >
+                {item.label}
+              </a>
+            ))}
             <a
               href="https://github.com/eknowlton/devvault-vibed/releases"
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackCtaClick({
+                  ctaName: "nav_releases",
+                  location: "header",
+                  destination: REPO_RELEASES_BASE,
+                })
+              }
               className="hover:text-emerald-400 transition flex items-center space-x-1"
             >
               <span>Releases</span>
@@ -701,7 +721,10 @@ export default function LandingPage() {
                   {(["dev", "staging", "prod"] as const).map((env) => (
                     <button
                       key={env}
-                      onClick={() => setActiveEnv(env)}
+                      onClick={() => {
+                        setActiveEnv(env);
+                        trackEnvironmentSwitch(env);
+                      }}
                       className={`px-3 py-1.5 rounded uppercase font-bold transition ${
                         activeEnv === env
                           ? "bg-emerald-500 text-slate-950 shadow-sm"
@@ -1238,7 +1261,17 @@ export default function LandingPage() {
             </a>
             <p className="mt-3 text-[11px] text-slate-500 text-center">
               Unsigned binary — if SmartScreen warns, see{" "}
-              <a href="#faq" className="text-cyan-400 hover:underline">
+              <a
+                href="#faq"
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: "smartscreen_faq",
+                    location: "downloads",
+                    destination: "#faq",
+                  })
+                }
+                className="text-cyan-400 hover:underline"
+              >
                 FAQ
               </a>
               .
@@ -1332,6 +1365,14 @@ export default function LandingPage() {
                       href="https://github.com/eknowlton/devvault-vibed/blob/master/.github/workflows/release.yml"
                       target="_blank"
                       rel="noreferrer"
+                      onClick={() =>
+                        trackCtaClick({
+                          ctaName: "release_workflow",
+                          location: "faq",
+                          destination:
+                            "https://github.com/eknowlton/devvault-vibed/blob/master/.github/workflows/release.yml",
+                        })
+                      }
                       className="text-cyan-400 hover:underline"
                     >
                       GitHub repository
@@ -1397,6 +1438,13 @@ export default function LandingPage() {
                 href="https://deepmind.google/technologies/gemini/"
                 target="_blank"
                 rel="noreferrer"
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: "gemini_antigravity",
+                    location: "footer",
+                    destination: "https://deepmind.google/technologies/gemini/",
+                  })
+                }
                 className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-xs font-mono text-purple-300 transition"
               >
                 <Sparkles className="w-3.5 h-3.5 text-purple-400" />
@@ -1409,6 +1457,13 @@ export default function LandingPage() {
                 href="https://github.com/eknowlton/devvault-vibed/releases"
                 target="_blank"
                 rel="noreferrer"
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: "releases",
+                    location: "footer",
+                    destination: REPO_RELEASES_BASE,
+                  })
+                }
                 className="hover:text-emerald-400 transition"
               >
                 Releases
@@ -1418,6 +1473,14 @@ export default function LandingPage() {
                 href="https://github.com/eknowlton/devvault-vibed/blob/master/CHANGELOG.md"
                 target="_blank"
                 rel="noreferrer"
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: "changelog",
+                    location: "footer",
+                    destination:
+                      "https://github.com/eknowlton/devvault-vibed/blob/master/CHANGELOG.md",
+                  })
+                }
                 className="hover:text-emerald-400 transition"
               >
                 Changelog
@@ -1427,6 +1490,14 @@ export default function LandingPage() {
                 href="https://github.com/eknowlton/devvault-vibed/blob/master/LICENSE"
                 target="_blank"
                 rel="noreferrer"
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: "license",
+                    location: "footer",
+                    destination:
+                      "https://github.com/eknowlton/devvault-vibed/blob/master/LICENSE",
+                  })
+                }
                 className="hover:text-slate-300 transition"
               >
                 MIT License
@@ -1436,6 +1507,13 @@ export default function LandingPage() {
                 href="https://github.com/eknowlton/devvault-vibed"
                 target="_blank"
                 rel="noreferrer"
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: "github",
+                    location: "footer",
+                    destination: "https://github.com/eknowlton/devvault-vibed",
+                  })
+                }
                 className="hover:text-slate-300 transition"
               >
                 GitHub Repository

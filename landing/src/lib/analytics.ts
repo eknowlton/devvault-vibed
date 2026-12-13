@@ -55,7 +55,7 @@ export function trackDownloadClick({
 
 export interface CtaClickParams {
   ctaName: string;
-  location: "header" | "hero" | "downloads" | "footer";
+  location: "header" | "hero" | "downloads" | "faq" | "footer";
   destination: string;
 }
 
@@ -92,5 +92,15 @@ export function trackPlaygroundTab(tabName: "emulator" | "template" | "api"): vo
   pushDataLayerEvent({
     event: "playground_tab_switch",
     tab_name: tabName,
+  });
+}
+
+/**
+ * Records active environment preview switcher clicks.
+ */
+export function trackEnvironmentSwitch(envName: "dev" | "staging" | "prod"): void {
+  pushDataLayerEvent({
+    event: "environment_switch",
+    environment: envName,
   });
 }

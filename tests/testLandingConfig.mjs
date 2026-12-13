@@ -138,9 +138,46 @@ assert.ok(
   'landing/src/app/layout.tsx must load GTM script and noscript fallback using GTM_ID'
 );
 assert.ok(
-  landingPageContent.includes('trackDownloadClick') && landingPageContent.includes('trackCtaClick'),
-  'landing/src/app/page.tsx must wire download and CTA analytics events'
+  landingPageContent.includes('trackDownloadClick') &&
+    landingPageContent.includes('trackCtaClick') &&
+    landingPageContent.includes('trackCodeCopy') &&
+    landingPageContent.includes('trackPlaygroundTab') &&
+    landingPageContent.includes('trackEnvironmentSwitch'),
+  'landing/src/app/page.tsx must wire download, CTA, copy, playground tab, and environment switch analytics events'
 );
-console.log('✔ landing GTM container (GTM-KH28H7KD) and dataLayer event helpers are configured');
+
+// Verify every <a> and <button> opening tag in landing/src/app/page.tsx has an onClick handler
+const tagRegex = /<(a|button)(?=\s|>)/g;
+let match;
+while ((match = tagRegex.exec(landingPageContent)) !== null) {
+  let i = match.index + match[0].length;
+  let braceDepth = 0;
+  let quote = null;
+  while (i < landingPageContent.length) {
+    const ch = landingPageContent[i];
+    if (quote) {
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+    } else if (ch === '{') {
+      braceDepth += 1;
+    } else if (ch === '}') {
+      braceDepth = Math.max(0, braceDepth - 1);
+    } else if (ch === '>' && braceDepth === 0) {
+      break;
+    }
+    i += 1;
+  }
+  const tagSource = landingPageContent.slice(match.index, i + 1);
+  assert.ok(
+    tagSource.includes('onClick={'),
+    `Interactive <${match[1]}> element in landing/src/app/page.tsx is missing onClick analytics handler:\n${tagSource}`
+  );
+}
+console.log('✔ landing GTM container (GTM-KH28H7KD) and complete button/link analytics tracking verified');
 
 console.log('All Landing & Cloudflare Pages configuration checks passed successfully!');
