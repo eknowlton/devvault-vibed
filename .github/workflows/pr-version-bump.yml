@@ -1,0 +1,146 @@
+name: PR Version Bump
+
+on:
+  pull_request:
+    branches: [ master, main ]
+    types: [ opened, reopened, synchronize, ready_for_review, labeled ]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Pull request number to bump'
+        required: true
+        type: string
+      bump:
+        description: 'SemVer bump (auto, patch, minor, major, or X.Y.Z)'
+        required: false
+        default: 'auto'
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pr-version-bump-${{ github.event.pull_request.number || github.event.inputs.pr_number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bump-pr-version:
+    name: Ensure PR Version Is Updated
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.pull_request.draft == false &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        !contains(github.event.pull_request.labels.*.name, 'skip-version-bump') &&
+        !startsWith(github.event.pull_request.head.ref, 'dependabot/')
+      )
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Resolve PR Metadata
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+            echo "head_ref=${{ github.event.pull_request.head.ref }}" >> "$GITHUB_OUTPUT"
+            echo "base_ref=${{ github.event.pull_request.base.ref }}" >> "$GITHUB_OUTPUT"
+          else
+            PR_NUM="${{ github.event.inputs.pr_number }}"
+            HEAD_REF=$(gh pr view "$PR_NUM" --repo "${{ github.repository }}" --json headRefName --jq .headRefName)
+            BASE_REF=$(gh pr view "$PR_NUM" --repo "${{ github.repository }}" --json baseRefName --jq .baseRefName)
+            echo "number=$PR_NUM" >> "$GITHUB_OUTPUT"
+            echo "head_ref=$HEAD_REF" >> "$GITHUB_OUTPUT"
+            echo "base_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout PR Branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.head_ref }}
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Fetch Base Branch and Tags
+        run: |
+          git fetch origin "${{ steps.pr.outputs.base_ref }}" --tags --force
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci || npm install
+
+      - name: Check PR Version Status
+        id: version_check
+        run: |
+          OVERRIDE=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.bump }}" ] && [ "${{ github.event.inputs.bump }}" != "auto" ]; then
+            OVERRIDE="${{ github.event.inputs.bump }}"
+          elif ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'bump:major') }}; then
+            OVERRIDE="major"
+          elif ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'bump:minor') }}; then
+            OVERRIDE="minor"
+          elif ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'bump:patch') }}; then
+            OVERRIDE="patch"
+          fi
+
+          if [ -n "$OVERRIDE" ] && [[ "$OVERRIDE" =~ ^(major|minor|patch)$ ]]; then
+            node scripts/version.mjs check --base "origin/${{ steps.pr.outputs.base_ref }}" --override "$OVERRIDE" --github-output "$GITHUB_OUTPUT"
+          else
+            node scripts/version.mjs check --base "origin/${{ steps.pr.outputs.base_ref }}" --github-output "$GITHUB_OUTPUT"
+          fi
+          echo "explicit_override=$OVERRIDE" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Manual Version Bump (When Already Bumped)
+        if: steps.version_check.outputs.needs_bump != 'true' && !(github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != '')
+        run: |
+          echo "Version v${{ steps.version_check.outputs.current_version }} is already ahead of baseline v${{ steps.version_check.outputs.baseline_version }}; skipping automatic bump."
+          node scripts/version.mjs verify
+          npm run changelog:validate
+
+      - name: Bump Version & Sync Release Files
+        if: steps.version_check.outputs.needs_bump == 'true' || (github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != '')
+        id: bump
+        run: |
+          TARGET="${{ steps.version_check.outputs.next_version }}"
+          EXPLICIT="${{ steps.version_check.outputs.explicit_override }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "$EXPLICIT" ] && [[ ! "$EXPLICIT" =~ ^(major|minor|patch)$ ]]; then
+            TARGET="$EXPLICIT"
+          fi
+          node scripts/version.mjs bump "$TARGET" --base "origin/${{ steps.pr.outputs.base_ref }}"
+          NEW_VER=$(node -p "require('./package.json').version")
+          echo "version=$NEW_VER" >> "$GITHUB_OUTPUT"
+
+      - name: Run Verification Before Pushing Version Commit
+        if: steps.version_check.outputs.needs_bump == 'true' || (github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != '')
+        run: |
+          npm run typecheck
+          npm test
+          npm run changelog:validate
+          node scripts/version.mjs verify
+
+      - name: Commit & Push Version Bump to PR Branch
+        if: steps.version_check.outputs.needs_bump == 'true' || (github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != '')
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          NEW_VER="${{ steps.bump.outputs.version }}"
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No version file changes to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json app.json README.md landing/src/app/page.tsx CHANGELOG.md src/data/changelogData.ts
+          git commit -m "chore(release): prepare v${NEW_VER}"
+          git push origin "HEAD:refs/heads/${{ steps.pr.outputs.head_ref }}"
+
+          BODY="Automated version bump prepared **v${NEW_VER}** (from baseline \`v${{ steps.version_check.outputs.baseline_version }}\`) and verified \`typecheck\`, \`npm test\`, and \`CHANGELOG.md\`. Merging this PR into \`${{ steps.pr.outputs.base_ref }}\` will automatically create tag \`v${NEW_VER}\` and publish the release."
+          gh pr comment "${{ steps.pr.outputs.number }}" --repo "${{ github.repository }}" --body "$BODY" || true

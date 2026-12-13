@@ -17,6 +17,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions, changelog
 - **Delete Preseeded Data** and **Delete All Data** controls (with inline confirmation and re-seed protection) in the **Data & Reset** tab of `BackupModal`, plus an empty-vault state in `App.tsx` and unit tests (`tests/testDataCleanup.mjs`).
 - In-app **Changelog & What's New** modal (`src/components/ChangelogModal.tsx`) with a clickable version badge and sidebar/update links (`Sidebar.tsx`, `UpdateModal.tsx`), focusing on the running version's changes while collapsing previous releases by default.
 - `npm run changelog:sync` (`scripts/changelog.mjs sync`) to bundle `CHANGELOG.md` and the active package version into `src/data/changelogData.ts` during web/desktop builds.
+- Automated `develop` -> `master`/`main` PR versioning and release tagging: `scripts/version.mjs` (`version:check`, `version:bump`, `version:sync`, `version:verify`), `.github/workflows/pr-version-bump.yml`, `.github/workflows/auto-tag-release.yml`, and `.githooks/pre-push`, with `workflow_call` support in `.github/workflows/release.yml`.
 
 ### Changed
 - Updated `.github/workflows/release.yml` to publish the matching `CHANGELOG.md` version section as the GitHub Release description and attach `CHANGELOG.md` as a downloadable release asset.

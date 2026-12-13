@@ -1,0 +1,92 @@
+name: Auto Tag & Trigger Release on Merge
+
+on:
+  push:
+    branches: [ master, main ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-tag-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Create Release Tag from Version
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.create_tag.outputs.created }}
+      tag_name: ${{ steps.create_tag.outputs.tag_name }}
+      used_pat: ${{ steps.create_tag.outputs.used_pat }}
+
+    steps:
+      - name: Checkout Branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Create and Push Version Tag
+        id: create_tag
+        env:
+          HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid SemVer version in package.json: $VERSION"
+            exit 1
+          fi
+
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} already exists; skipping tag creation."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            echo "tag_name=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "used_pat=${HAS_RELEASE_TOKEN}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          IS_HIGHER=$(node --input-type=module -e "
+            import { execFileSync } from 'node:child_process';
+            import { compareSemver, maxSemver } from './scripts/version.mjs';
+            const tags = execFileSync('git', ['tag', '--list', 'v*'], { encoding: 'utf8' })
+              .split(/\r?\n/)
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const highest = maxSemver(tags);
+            console.log(tags.length === 0 || compareSemver('${VERSION}', highest) > 0 ? 'true' : 'false');
+          ")
+
+          if [ "$IS_HIGHER" != "true" ]; then
+            echo "package.json version (${VERSION}) is not ahead of existing release tags; skipping tag creation."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            echo "tag_name=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "used_pat=${HAS_RELEASE_TOKEN}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "refs/tags/$TAG"
+
+          echo "✔ Created and pushed release tag $TAG"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "used_pat=${HAS_RELEASE_TOKEN}" >> "$GITHUB_OUTPUT"
+
+  trigger-release:
+    name: Build & Publish Release
+    needs: tag
+    if: needs.tag.outputs.created == 'true' && needs.tag.outputs.used_pat != 'true'
+    uses: ./.github/workflows/release.yml
+    with:
+      tag_name: ${{ needs.tag.outputs.tag_name }}
+    secrets: inherit

@@ -17,3 +17,4 @@
 - [ ] Added or updated tests in `tests/`
 - [ ] `npm run test:all` passes locally
 - [ ] `npm run changelog:validate` passes locally
+- [ ] Version bump handled (either automatically by `PR Version Bump` action, manually via `npm run version:bump -- auto --commit`, or labeled `skip-version-bump`)

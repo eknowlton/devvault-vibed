@@ -88,50 +88,63 @@ npm run changelog:validate
 
 ---
 
-## 3. Checklist for Adding Features or Changes
+## 3. Branching & Checklist for Adding Features or Changes
 
-When implementing a feature, fix, or notable change:
+DevVault uses a **`develop` -> `master`/`main`** workflow so versions are only bumped right before merging into `master`/`main`:
 
-1. **Create a branch** from `master` (e.g. `feat/my-feature` or `fix/issue-name`).
+1. **Work on `develop`** (or branch off `develop`, e.g. `feat/my-feature` or `fix/issue-name`, and merge back into `develop`). Do **not** bump `package.json` during normal feature commits on `develop`.
 2. **Implement your changes** and add/update tests in `tests/`.
-3. **Update `CHANGELOG.md`** under `## [Unreleased]` in the appropriate subsection (`### Added`, `### Changed`, `### Fixed`, etc.) with concise, user-facing bullet points.
+3. **Update `CHANGELOG.md`** under `## [Unreleased]` in the appropriate subsection (`### Added`, `### Changed`, `### Fixed`, etc.) with concise, user-facing bullet points. *(If `[Unreleased]` is left empty, the PR version-bump action will populate it from your Conventional Commits.)*
 4. **Commit using Conventional Commits** (e.g. `feat(ui): ...` or `fix(api): ...`).
 5. **Run verification**:
    ```bash
    npm run test:all
    npm run changelog:validate
    ```
-6. **Open a Pull Request** using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+6. **Open a Pull Request** from `develop` into `master` (or `main`) using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 
 ---
 
-## 4. Cutting a Release
+## 4. Automated PR Versioning & Cutting a Release
 
-GitHub Actions (`.github/workflows/release.yml`) automatically uses `CHANGELOG.md` in **both** places when you publish a release:
-- **Release Description**: Extracts the `## [X.Y.Z]` section (falling back to `[Unreleased]` if needed) into the GitHub Release body, followed by GitHub's auto-generated commit/PR notes.
-- **Release Asset File**: Attaches `CHANGELOG.md` directly to the GitHub Release alongside the Windows and Linux installers.
+### How PR Versioning & Auto-Tagging Work
 
-### Steps to Cut a New Release
+1. **Before Merging the PR into `master`/`main` (`.github/workflows/pr-version-bump.yml`)**:
+   - When a non-draft PR targeting `master` or `main` is opened or marked ready for review, GitHub Actions runs `node scripts/version.mjs check` against `master`/`main` and existing `v*` git tags.
+   - **Automatic bump**: If the PR version is not yet ahead of the latest release, the action calculates the SemVer bump from Conventional Commits (`feat` -> minor, `fix`/`perf`/`security` -> patch, `!`/`BREAKING CHANGE` -> major; overrideable via `bump:major`, `bump:minor`, or `bump:patch` PR labels), updates `package.json`, `package-lock.json`, `app.json`, `README.md`, `landing/src/app/page.tsx`, `CHANGELOG.md`, and `src/data/changelogData.ts`, verifies tests, and pushes `chore(release): prepare vX.Y.Z` to the PR branch.
+   - **Manual bump option**: If you prefer to set the version yourself as the last commit on the PR before merging, run:
+     ```bash
+     npm run version:bump -- auto --commit   # or pass patch | minor | major | 1.3.0
+     git push
+     ```
+     When the PR already has a version ahead of the baseline, the PR workflow skips bumping and verifies all files are in sync. Add the `skip-version-bump` label on a PR to bypass automatic bumping altogether.
 
-1. **Promote `[Unreleased]` to the new version in `CHANGELOG.md`**:
+2. **On Merge into `master`/`main` (`.github/workflows/auto-tag-release.yml` & `.github/workflows/release.yml`)**:
+   - Pushing/merging to `master` or `main` triggers `auto-tag-release.yml`, which reads `package.json`'s version, creates and pushes the annotated tag `vX.Y.Z` (if it does not already exist and is ahead of previous tags), and runs `.github/workflows/release.yml` to build Windows/Linux installers and publish the GitHub Release using `CHANGELOG.md` notes.
+   - *(Optional)* Configure a `RELEASE_TOKEN` repository secret (PAT) if you want automated PR version-bump commits to also re-trigger `ci.yml` status checks on the bumped commit.
+
+### Manual Release Checklist (Alternative)
+
+If you ever need to cut a release manually without the PR workflow:
+
+1. **Update version across all files and promote `[Unreleased]` in `CHANGELOG.md`**:
    ```bash
-   npm run changelog:release -- 1.3.0
+   npm run version:bump -- 1.3.0
    ```
-   *(Optionally pass `--date YYYY-MM-DD`; defaults to today's date.)*
-2. **Verify the extracted release notes preview**:
+   *(Or use `npm run changelog:release -- 1.3.0` to promote `CHANGELOG.md` alone, followed by `npm run version:sync`.)*
+2. **Verify extracted release notes and file consistency**:
    ```bash
    npm run changelog:extract -- v1.3.0
    npm run changelog:validate
+   npm run version:verify
    ```
-3. **Sync version numbers (recommended for `README.md` download links & local builds)**:
-   - Update `version` in `package.json`, `package-lock.json`, `app.json` (`expo.version`), and download links in `README.md` to match `1.3.0`. *(Note: `release.yml` also syncs `package.json`, `package-lock.json`, and `app.json` automatically from the tag during CI builds.)*
-4. **Run all tests**:
+3. **Run all tests**:
    ```bash
    npm run test:all
    ```
-5. **Commit, tag, and push**:
+4. **Commit, tag, and push**:
    ```bash
-   git add CHANGELOG.md package.json package-lock.json app.json README.md
+   git add CHANGELOG.md package.json package-lock.json app.json README.md landing/src/app/page.tsx src/data/changelogData.ts
    git commit -m "chore(release): prepare v1.3.0"
    git tag -a v1.3.0 -m "Release v1.3.0"
    git push origin master

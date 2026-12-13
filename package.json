@@ -59,7 +59,11 @@
     "changelog:sync": "node scripts/changelog.mjs sync",
     "changelog:extract": "node scripts/changelog.mjs extract",
     "changelog:release": "node scripts/changelog.mjs release",
-    "commit:check": "node scripts/changelog.mjs check-commit"
+    "commit:check": "node scripts/changelog.mjs check-commit",
+    "version:check": "node scripts/version.mjs check",
+    "version:bump": "node scripts/version.mjs bump",
+    "version:sync": "node scripts/version.mjs sync",
+    "version:verify": "node scripts/version.mjs verify"
   },
   "build": {
     "appId": "com.01a.devvault",
