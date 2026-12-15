@@ -22,6 +22,7 @@
 
 [Downloads](#-downloads--installers) • [Features](#-key-features) • [Quick Start](#-quick-start) • [Terminal Emulator & Social Cards](#-terminal-emulation--social-sharing-cards) • [REST API Server](#-embedded-rest-api-server) • [Peer Vault Importer](#-peer-vault-importer--strict-deduplication) • [Template Parameters](#-template-parameters) • [Keyboard Shortcuts](#-keyboard-shortcuts) • [Architecture](#-project-architecture)
 
+***Disclaimer: Just a vibe coded application for me to test, play, and build with AI models, but it works well and I use it daily.***
 </div>
 
 ---
