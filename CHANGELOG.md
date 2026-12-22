@@ -10,6 +10,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions, changelog
 ## [Unreleased]
 
 ### Added
+- One-command CLI shell integration (`devvault setup`, `devvault status`, `npm run cli:setup`, `npm run cli:status`) to idempotently install/update/remove shell hooks and `devvault`/`dv`/`dvr`/`dv-capture` helpers across Bash, Zsh, Fish, and PowerShell without requiring manual `npm link`.
+- In-app **CLI Tools & Setup** guide modal (`src/components/CliGuideModal.tsx`) accessible from the sidebar (`Sidebar.tsx`) with shell-specific setup commands, one-click copy buttons, capture workflows, and API server status.
 - Google Analytics 4 (`G-WN3HQ9N7DV`) direct `gtag.js` integration on the landing page (`landing/src/app/layout.tsx`) with typed event helpers (`landing/src/lib/analytics.ts`) tracking installer downloads, CTA/navigation/footer clicks, snippet copies, playground tab switches, and environment switcher selections.
 - `CHANGELOG.md` following Keep a Changelog and Semantic Versioning conventions, populated with project release history.
 - `scripts/changelog.mjs` CLI utility to validate changelog formatting, extract release notes for tags, promote `[Unreleased]` entries for new releases, and validate Conventional Commit messages.
@@ -18,6 +20,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions, changelog
 - In-app **Changelog & What's New** modal (`src/components/ChangelogModal.tsx`) with a clickable version badge and sidebar/update links (`Sidebar.tsx`, `UpdateModal.tsx`), focusing on the running version's changes while collapsing previous releases by default.
 - `npm run changelog:sync` (`scripts/changelog.mjs sync`) to bundle `CHANGELOG.md` and the active package version into `src/data/changelogData.ts` during web/desktop builds.
 - Automated `develop` -> `master`/`main` PR versioning and release tagging: `scripts/version.mjs` (`version:check`, `version:bump`, `version:sync`, `version:verify`), `.github/workflows/pr-version-bump.yml`, `.github/workflows/auto-tag-release.yml`, and `.githooks/pre-push`, with `workflow_call` support in `.github/workflows/release.yml`.
+- GitHub branch protection enforcement helper `scripts/branch-protection.mjs` (`npm run github:protect`) and `.github/workflows/enforce-branch-protection.yml` to block PR merges into `master`/`main` until `Typecheck & Unit Tests` and `Ensure PR Version Is Updated` pass on the latest commit.
 
 ### Changed
 - Updated `.github/workflows/release.yml` to publish the matching `CHANGELOG.md` version section as the GitHub Release description and attach `CHANGELOG.md` as a downloadable release asset.
@@ -26,6 +29,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions, changelog
 
 ### Fixed
 - Fixed the **Customize Output & Prompt** tab layout in `TerminalEmulatorModal` so the **Expected CLI Output** textarea is no longer overlapped by the save button and scrolls cleanly when content exceeds its visible lines.
+- Fixed the **Send Feedback** flow across Electron (`electron/main.mjs`), the in-app sidebar (`Sidebar.tsx`, `FeedbackModal.tsx`), and the landing page (`landing/src/app/page.tsx`) so `mailto:` links work in desktop builds, added Gmail compose and clipboard copy fallbacks, and included `ethan@01a.in` alongside `eknowlton@gmail.com`.
 
 ## [1.2.6] - 2026-12-08
 

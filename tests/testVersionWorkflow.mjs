@@ -5,6 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateChangelog } from '../scripts/changelog.mjs';
 import {
+  buildBranchProtectionPayload,
+  DEFAULT_REQUIRED_CHECKS,
+  parseGitHubRepoFromRemote,
+} from '../scripts/branch-protection.mjs';
+import {
   buildChangelogEntriesFromCommits,
   compareSemver,
   determineBumpFromCommits,
@@ -221,7 +226,7 @@ const prePushPath = path.join(rootDir, '.githooks', 'pre-push');
 assert.ok(fs.existsSync(prePushPath), '.githooks/pre-push hook must exist');
 
 const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-for (const scriptName of ['version:check', 'version:bump', 'version:sync', 'version:verify']) {
+for (const scriptName of ['version:check', 'version:bump', 'version:sync', 'version:verify', 'github:protect']) {
   assert.ok(pkg.scripts?.[scriptName], `package.json must expose "${scriptName}" script`);
 }
 
@@ -229,4 +234,38 @@ const repoVerify = verifyVersionConsistency(rootDir);
 assert.strictEqual(repoVerify.valid, true, `Repository version consistency failed: ${repoVerify.errors.join('; ')}`);
 
 console.log('✔ Test 6 Passed: PR bump, auto-tag workflows, release workflow_call, pre-push hook, and npm scripts verified.');
+
+// 7. Verify branch protection helper, workflow, and CI required-check alignment
+assert.deepStrictEqual(
+  parseGitHubRepoFromRemote('git@github.com:eknowlton/devvault-vibed.git'),
+  { owner: 'eknowlton', repo: 'devvault-vibed' }
+);
+assert.deepStrictEqual(
+  parseGitHubRepoFromRemote('https://github.com/eknowlton/devvault-vibed.git'),
+  { owner: 'eknowlton', repo: 'devvault-vibed' }
+);
+
+const protectionPayload = buildBranchProtectionPayload();
+assert.strictEqual(protectionPayload.required_status_checks.strict, true);
+assert.strictEqual(protectionPayload.enforce_admins, true);
+assert.strictEqual(protectionPayload.allow_force_pushes, false);
+assert.deepStrictEqual(
+  protectionPayload.required_status_checks.checks.map((c) => c.context),
+  DEFAULT_REQUIRED_CHECKS
+);
+assert.ok(ciContent.includes(`name: ${DEFAULT_REQUIRED_CHECKS[0]}`), 'ci.yml job name must match required check');
+assert.ok(ciContent.includes('npm run changelog:validate'), 'ci.yml must validate CHANGELOG.md');
+assert.ok(ciContent.includes('npm run version:verify'), 'ci.yml must verify version consistency');
+assert.ok(
+  prBumpContent.includes(`name: ${DEFAULT_REQUIRED_CHECKS[1]}`),
+  'pr-version-bump.yml job name must match required check'
+);
+assert.ok(prBumpContent.includes('statuses: write'), 'pr-version-bump.yml must declare statuses: write');
+
+const protectWorkflowPath = path.join(rootDir, '.github', 'workflows', 'enforce-branch-protection.yml');
+assert.ok(fs.existsSync(protectWorkflowPath), '.github/workflows/enforce-branch-protection.yml must exist');
+const protectWorkflow = fs.readFileSync(protectWorkflowPath, 'utf8');
+assert.ok(protectWorkflow.includes('scripts/branch-protection.mjs apply'), 'enforce-branch-protection.yml must invoke branch-protection.mjs');
+
+console.log('✔ Test 7 Passed: Branch protection ruleset helper, workflow, and required check names match.');
 console.log('\nAll PR Version Bump & Auto-Tag workflow tests passed successfully!\n');

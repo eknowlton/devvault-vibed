@@ -35,6 +35,7 @@ const testSuites = [
   { name: 'Social Media & Emulation Export', file: 'tests/testSocialMediaExport.mjs' },
   { name: 'Preseeded & Full Data Cleanup', file: 'tests/testDataCleanup.mjs' },
   { name: 'CLI Previous Command & Output Capture', file: 'tests/testCliCapture.mjs' },
+  { name: 'Feedback Recipients & Launchers', file: 'tests/testFeedback.mjs' },
 ];
 
 async function runSuite(suite) {

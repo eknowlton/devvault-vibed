@@ -121,7 +121,17 @@ DevVault uses a **`develop` -> `master`/`main`** workflow so versions are only b
 
 2. **On Merge into `master`/`main` (`.github/workflows/auto-tag-release.yml` & `.github/workflows/release.yml`)**:
    - Pushing/merging to `master` or `main` triggers `auto-tag-release.yml`, which reads `package.json`'s version, creates and pushes the annotated tag `vX.Y.Z` (if it does not already exist and is ahead of previous tags), and runs `.github/workflows/release.yml` to build Windows/Linux installers and publish the GitHub Release using `CHANGELOG.md` notes.
-   - *(Optional)* Configure a `RELEASE_TOKEN` repository secret (PAT) if you want automated PR version-bump commits to also re-trigger `ci.yml` status checks on the bumped commit.
+   - *(Optional)* Configure a `RELEASE_TOKEN` repository secret (PAT) if you want automated PR version-bump commits to also re-trigger native `ci.yml` check runs on the bumped commit.
+
+3. **Preventing Merges Until All PR Workflows Pass (Branch Protection)**:
+   - Require **`Typecheck & Unit Tests`** (`.github/workflows/ci.yml`) and **`Ensure PR Version Is Updated`** (`.github/workflows/pr-version-bump.yml`) with **Require branches to be up to date before merging** (`strict: true`) on `master`/`main`.
+   - Apply this automatically via either:
+     - Local CLI (with an admin `GH_TOKEN` / `RELEASE_TOKEN`):
+       ```bash
+       GH_TOKEN=<your-pat> npm run github:protect -- apply
+       ```
+     - Or run the **Enforce Branch Protection** GitHub Action (`.github/workflows/enforce-branch-protection.yml` via `workflow_dispatch`, requires a `BRANCH_ADMIN_TOKEN` or `RELEASE_TOKEN` secret with `Administration: Read and write`).
+     - Preview the exact GitHub payload and `gh api` command anytime with `npm run github:protect -- print`.
 
 ### Manual Release Checklist (Alternative)
 

@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Alert,
-  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -13,11 +12,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { FilterState, PlatformTarget, Snippet, SnippetType } from '../types/snippet';
 import { type AppEnvironment } from '../types/environment';
+import { openExternalUrl } from '../utils/externalLinks';
+import { buildFeedbackMailtoUrl, FEEDBACK_RECIPIENTS_DISPLAY } from '../utils/feedback';
 import { TagBadge } from './TagBadge';
-
-const feedbackMailtoUrl = `mailto:eknowlton@gmail.com?subject=${encodeURIComponent(
-  'DevVault feedback'
-)}&body=${encodeURIComponent('Hi Ethan,\n\nI have some feedback about DevVault:\n\n')}`;
 
 interface SidebarProps {
   snippets: Snippet[];
@@ -39,6 +36,8 @@ interface SidebarProps {
   onOpenUpdates?: () => void;
   appVersion?: string;
   onOpenChangelog?: () => void;
+  onOpenFeedback?: () => void;
+  onOpenCliGuide?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -61,6 +60,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenUpdates,
   appVersion,
   onOpenChangelog,
+  onOpenFeedback,
+  onOpenCliGuide,
 }) => {
   // Aggregate categories
   const categoriesMap: Record<string, number> = {};
@@ -124,12 +125,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleSendFeedback = async () => {
-    try {
-      await Linking.openURL(feedbackMailtoUrl);
-    } catch {
+    if (onOpenFeedback) {
+      onOpenFeedback();
+      return;
+    }
+    const opened = await openExternalUrl(buildFeedbackMailtoUrl({ appVersion }));
+    if (!opened && Platform.OS !== 'web') {
       Alert.alert(
         'Unable to open email',
-        'Please email feedback to eknowlton@gmail.com.'
+        `Please email feedback to ${FEEDBACK_RECIPIENTS_DISPLAY}.`
       );
     }
   };
@@ -495,6 +499,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Ionicons name="save-outline" size={16} color={colors.textSecondary} />
           <Text style={styles.toolBtnText}>Backup & JSON Import/Export</Text>
         </TouchableOpacity>
+
+        {onOpenCliGuide && (
+          <TouchableOpacity
+            style={styles.toolBtn}
+            onPress={() => {
+              onOpenCliGuide();
+              if (isMobileDrawer && onCloseDrawer) onCloseDrawer();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="View CLI tools setup and usage guide"
+          >
+            <Ionicons name="terminal-outline" size={16} color={colors.accentGreen} />
+            <Text style={[styles.toolBtnText, { color: colors.accentGreen, fontWeight: '700' }]}>
+              CLI Tools & Setup
+            </Text>
+          </TouchableOpacity>
+        )}
 
         {isElectron && onOpenUpdates && (
           <TouchableOpacity

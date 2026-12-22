@@ -1,0 +1,52 @@
+name: Enforce Branch Protection
+
+on:
+  workflow_dispatch:
+    inputs:
+      branches:
+        description: 'Comma-separated target branches to protect'
+        required: false
+        default: 'master,main'
+        type: string
+      enforce_admins:
+        description: 'Enforce required status checks for repository admins too'
+        required: false
+        default: true
+        type: boolean
+      dry_run:
+        description: 'Print payload without modifying GitHub settings'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  protect:
+    name: Configure Branch Protection Rules
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Apply or Preview Branch Protection
+        env:
+          BRANCH_ADMIN_TOKEN: ${{ secrets.BRANCH_ADMIN_TOKEN }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          ARGS="--branch ${{ inputs.branches }} --repo ${{ github.repository }}"
+          if [ "${{ inputs.enforce_admins }}" != "true" ]; then
+            ARGS="$ARGS --no-enforce-admins"
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ] || { [ -z "$BRANCH_ADMIN_TOKEN" ] && [ -z "$RELEASE_TOKEN" ]; }; then
+            if [ "${{ inputs.dry_run }}" != "true" ]; then
+              echo "::warning::BRANCH_ADMIN_TOKEN (or RELEASE_TOKEN) secret with Administration:write is not configured. Printing the branch protection configuration to apply in GitHub Settings > Branches (or locally via npm run github:protect)."
+            fi
+            node scripts/branch-protection.mjs apply $ARGS --dry-run
+          else
+            node scripts/branch-protection.mjs apply $ARGS
+          fi
