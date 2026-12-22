@@ -2,7 +2,7 @@ name: CI Test Suite
 
 on:
   push:
-    branches: [ master, main, develop ]
+    branches: [ master, main ]
   pull_request:
     branches: [ master, main ]
 
