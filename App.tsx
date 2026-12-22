@@ -40,6 +40,8 @@ import { WindowHeader } from './src/components/WindowHeader';
 import { ResizeHandle } from './src/components/ResizeHandle';
 import { UpdateModal } from './src/components/UpdateModal';
 import { ChangelogModal } from './src/components/ChangelogModal';
+import { FeedbackModal } from './src/components/FeedbackModal';
+import { CliGuideModal } from './src/components/CliGuideModal';
 import { resolveRunningVersion } from './src/utils/changelogParser';
 import { type AppUpdateState } from './src/types/server';
 import { type AppEnvironment } from './src/types/environment';
@@ -95,6 +97,8 @@ export default function App() {
   const [isServerActive, setIsServerActive] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isCliGuideOpen, setIsCliGuideOpen] = useState(false);
   const [updateState, setUpdateState] = useState<AppUpdateState>({
     status: 'idle',
     currentVersion: '',
@@ -261,6 +265,7 @@ export default function App() {
           setIsFillerOpen(false);
           setIsBackupOpen(false);
           setIsChangelogOpen(false);
+          setIsFeedbackOpen(false);
         }
       };
       window.addEventListener('keydown', handleKeyDown);
@@ -434,6 +439,8 @@ export default function App() {
             onOpenUpdates={() => setIsUpdateModalOpen(true)}
             appVersion={appVersion}
             onOpenChangelog={() => setIsChangelogOpen(true)}
+            onOpenFeedback={() => setIsFeedbackOpen(true)}
+            onOpenCliGuide={() => setIsCliGuideOpen(true)}
           />
         )}
 
@@ -545,6 +552,8 @@ export default function App() {
               onOpenUpdates={() => setIsUpdateModalOpen(true)}
               appVersion={appVersion}
               onOpenChangelog={() => setIsChangelogOpen(true)}
+              onOpenFeedback={() => setIsFeedbackOpen(true)}
+              onOpenCliGuide={() => setIsCliGuideOpen(true)}
             />
             <TouchableOpacity
               style={styles.drawerBackdrop}
@@ -665,6 +674,21 @@ export default function App() {
         onClose={() => setIsChangelogOpen(false)}
         isElectron={isElectron}
         onOpenUpdates={() => setIsUpdateModalOpen(true)}
+      />
+
+      {/* In-App Feedback Modal */}
+      <FeedbackModal
+        visible={isFeedbackOpen}
+        appVersion={appVersion}
+        onClose={() => setIsFeedbackOpen(false)}
+      />
+
+      {/* In-App CLI Tools & Setup Guide Modal */}
+      <CliGuideModal
+        visible={isCliGuideOpen}
+        onClose={() => setIsCliGuideOpen(false)}
+        serverActive={isServerActive}
+        onOpenServer={() => setIsServerOpen(true)}
       />
 
       {/* In-app Corner Resize Handle for Electron */}

@@ -272,6 +272,13 @@ function saveServerConfig(cfg) {
   }
 }
 
+function isAllowedExternalUrl(url) {
+  return Boolean(
+    typeof url === 'string' &&
+      (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('mailto:'))
+  );
+}
+
 async function createWindow() {
   const windowOptions = {
     width: 1280,
@@ -307,12 +314,23 @@ async function createWindow() {
     mainWindow.show();
   });
 
-  // Handle external links
+  // Handle external links (http/https and mailto)
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
-      shell.openExternal(url);
+    if (isAllowedExternalUrl(url)) {
+      void shell.openExternal(url).catch((err) => {
+        console.error('[Electron] Failed to open external URL:', err);
+      });
     }
     return { action: 'deny' };
+  });
+
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url && url.startsWith('mailto:')) {
+      event.preventDefault();
+      void shell.openExternal(url).catch((err) => {
+        console.error('[Electron] Failed to open mailto URL:', err);
+      });
+    }
   });
 
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
@@ -471,11 +489,16 @@ ipcMain.handle('sync:loadSnippets', async () => {
 
 // App Utility Handlers
 ipcMain.handle('shell:openExternal', async (_event, url) => {
-  if (url && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('mailto:'))) {
+  if (!isAllowedExternalUrl(url)) {
+    return false;
+  }
+  try {
     await shell.openExternal(url);
     return true;
+  } catch (err) {
+    console.error('[Electron] shell:openExternal failed:', err);
+    return false;
   }
-  return false;
 });
 
 ipcMain.handle('app:getPlatform', () => {

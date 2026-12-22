@@ -14,7 +14,9 @@ import {
   findLastUserCommand,
   formatDuration,
   generateShellInit,
+  getCliIntegrationStatus,
   inferCommandMetadata,
+  installShellIntegration,
   isCaptureSelfCommand,
   parseBashHistory,
   parseFishHistory,
@@ -368,6 +370,61 @@ async function runTests() {
     assert.strictEqual(detectedNewer.command, 'echo newer-cmd');
 
     console.log('✔ Test 8 Passed: Subprocess piped capture, duplicate protection, and history recency priority');
+
+    // 9. CLI shell setup, idempotent update, status, and uninstall
+    const fakeHome = path.join(tmpDir, 'fake-home');
+    fs.mkdirSync(fakeHome, { recursive: true });
+    const fakeBashrc = path.join(fakeHome, '.bashrc');
+    fs.writeFileSync(fakeBashrc, '# existing user bashrc\nexport FOO=bar\n', 'utf8');
+
+    const installRes = installShellIntegration({
+      shell: 'bash',
+      homeDir: fakeHome,
+      env: { ...process.env, SHELL: '/bin/bash', PATH: '' },
+    });
+    assert.strictEqual(installRes.action, 'installed');
+    assert.strictEqual(installRes.shell, 'bash');
+    assert.strictEqual(installRes.rcPath, fakeBashrc);
+
+    const afterInstall = fs.readFileSync(fakeBashrc, 'utf8');
+    assert.ok(afterInstall.includes('export FOO=bar'), 'Existing rc content should be preserved');
+    assert.ok(afterInstall.includes('# >>> DevVault CLI >>>'), 'Managed block start marker should exist');
+    assert.ok(afterInstall.includes('init bash'), 'Managed block should initialize bash');
+
+    const updateRes = installShellIntegration({
+      shell: 'bash',
+      homeDir: fakeHome,
+      env: { ...process.env, SHELL: '/bin/bash', PATH: '' },
+    });
+    assert.strictEqual(updateRes.action, 'updated');
+    assert.strictEqual(updateRes.changed, false, 'Re-running setup should be idempotent');
+
+    const statusInstalled = getCliIntegrationStatus({
+      shell: 'bash',
+      homeDir: fakeHome,
+      env: { ...process.env, SHELL: '/bin/bash', PATH: '', DEVVAULT_STATE_DIR: staleDir },
+    });
+    assert.strictEqual(statusInstalled.shellHookInstalled, true);
+    assert.strictEqual(statusInstalled.lastRunExists, true);
+
+    const uninstallRes = installShellIntegration({
+      shell: 'bash',
+      homeDir: fakeHome,
+      uninstall: true,
+    });
+    assert.strictEqual(uninstallRes.action, 'removed');
+    const afterUninstall = fs.readFileSync(fakeBashrc, 'utf8');
+    assert.ok(afterUninstall.includes('export FOO=bar'), 'Existing rc content should remain after uninstall');
+    assert.ok(!afterUninstall.includes('# >>> DevVault CLI >>>'), 'Managed block should be removed');
+
+    const statusProc = spawnSync(process.execPath, [BIN_PATH, 'status'], {
+      encoding: 'utf8',
+      env: { ...process.env, HOME: fakeHome, SHELL: '/bin/bash' },
+    });
+    assert.strictEqual(statusProc.status, 0, 'devvault status should exit 0');
+    assert.ok(statusProc.stdout.includes('DevVault CLI Status'), 'status output should render summary');
+
+    console.log('✔ Test 9 Passed: CLI shell setup, idempotency, status, and uninstall');
     console.log('\nAll CLI capture tests passed successfully!');
   } finally {
     await stopApiServer().catch(() => {});

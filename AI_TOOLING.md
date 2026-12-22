@@ -52,6 +52,7 @@ HOME=/tmp npx expo lint
 | **Check Version Status** | `npm run version:check` | Compares `package.json` against `master`/`main` & git tags. |
 | **Bump Release Version** | `npm run version:bump -- auto --commit` | Bumps version across manifests, docs, landing page & `CHANGELOG.md`. |
 | **Verify Version Sync** | `npm run version:verify` | Verifies all versioned files and `CHANGELOG.md` are synchronized. |
+| **Protect `master`/`main`** | `npm run github:protect -- apply` | Enforces required PR workflows (`ci.yml` & `pr-version-bump.yml`) before merge. |
 
 ---
 

@@ -35,13 +35,22 @@ import {
   CheckCircle2,
   FileCode2,
   Lock,
+  Mail,
+  X,
 } from "lucide-react";
 
 const DEFAULT_VERSION = "1.0.11";
 const REPO_RELEASES_BASE = "https://github.com/eknowlton/devvault-vibed/releases";
-const FEEDBACK_MAILTO_URL = `mailto:eknowlton@gmail.com?subject=${encodeURIComponent(
+const FEEDBACK_RECIPIENTS = ["eknowlton@gmail.com", "ethan@01a.in"] as const;
+const FEEDBACK_RECIPIENTS_DISPLAY = FEEDBACK_RECIPIENTS.join(", ");
+const FEEDBACK_MAILTO_URL = `mailto:${FEEDBACK_RECIPIENTS.join(",")}?subject=${encodeURIComponent(
   "DevVault feedback"
 )}&body=${encodeURIComponent("Hi Ethan,\n\nI have some feedback about DevVault:\n\n")}`;
+const FEEDBACK_GMAIL_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+  FEEDBACK_RECIPIENTS.join(",")
+)}&su=${encodeURIComponent("DevVault feedback")}&body=${encodeURIComponent(
+  "Hi Ethan,\n\nI have some feedback about DevVault:\n\n"
+)}`;
 
 interface ReleaseAssetLink {
   name: string;
@@ -94,6 +103,7 @@ export default function LandingPage() {
     "emulator"
   );
   const [copiedText, setCopiedText] = useState<string | null>(null);
+  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [releaseDownloads, setReleaseDownloads] = useState<ReleaseDownloadsState>(() =>
     createDefaultReleaseState(DEFAULT_VERSION)
   );
@@ -384,15 +394,17 @@ export default function LandingPage() {
             </a>
             <a
               href={FEEDBACK_MAILTO_URL}
-              onClick={() =>
+              onClick={() => {
                 trackCtaClick({
                   ctaName: "send_feedback",
                   location: "hero",
                   destination: "mailto",
-                })
-              }
+                });
+                setFeedbackModalOpen(true);
+              }}
               className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-xl border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 font-semibold text-base transition hover:border-purple-400/70"
             >
+              <Mail className="w-5 h-5 text-purple-300" />
               <span>Send Feedback</span>
             </a>
           </div>
@@ -1524,6 +1536,99 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {feedbackModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="feedback-modal-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0d1117] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+              <div className="flex items-center space-x-2.5">
+                <Mail className="w-5 h-5 text-purple-400" />
+                <h2 id="feedback-modal-title" className="text-lg font-bold text-white">
+                  Send Feedback
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  trackCtaClick({
+                    ctaName: "close_feedback_modal",
+                    location: "feedback_modal",
+                    destination: "close",
+                  });
+                  setFeedbackModalOpen(false);
+                }}
+                aria-label="Close feedback dialog"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="mt-4 text-sm text-slate-300 leading-relaxed">
+              Your email client should open automatically. If nothing happened, compose in Gmail or copy the addresses below:
+            </p>
+
+            <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3 font-mono text-xs text-slate-200 flex items-center justify-between gap-2">
+              <span className="truncate">{FEEDBACK_RECIPIENTS_DISPLAY}</span>
+              <button
+                type="button"
+                onClick={() => handleCopy(FEEDBACK_RECIPIENTS_DISPLAY, "feedback_emails")}
+                className="shrink-0 inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 transition"
+              >
+                {copiedText === "feedback_emails" ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-400">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
+              <a
+                href={FEEDBACK_MAILTO_URL}
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: "feedback_modal_mailto",
+                    location: "feedback_modal",
+                    destination: "mailto",
+                  })
+                }
+                className="flex-1 inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition"
+              >
+                <Mail className="w-4 h-4" />
+                <span>Open Email App</span>
+              </a>
+              <a
+                href={FEEDBACK_GMAIL_URL}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() =>
+                  trackCtaClick({
+                    ctaName: "feedback_modal_gmail",
+                    location: "feedback_modal",
+                    destination: "https://mail.google.com",
+                  })
+                }
+                className="flex-1 inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-purple-200 font-semibold text-sm transition"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Open in Gmail</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

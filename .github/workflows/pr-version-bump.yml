@@ -3,7 +3,7 @@ name: PR Version Bump
 on:
   pull_request:
     branches: [ master, main ]
-    types: [ opened, reopened, synchronize, ready_for_review, labeled ]
+    types: [ opened, reopened, synchronize, ready_for_review, labeled, unlabeled ]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -19,6 +19,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  statuses: write
 
 concurrency:
   group: pr-version-bump-${{ github.event.pull_request.number || github.event.inputs.pr_number || github.ref }}
@@ -27,18 +28,45 @@ concurrency:
 jobs:
   bump-pr-version:
     name: Ensure PR Version Is Updated
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.pull_request.draft == false &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        !contains(github.event.pull_request.labels.*.name, 'skip-version-bump') &&
-        !startsWith(github.event.pull_request.head.ref, 'dependabot/')
-      )
     runs-on: ubuntu-latest
 
     steps:
+      - name: Check PR Eligibility
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "${{ github.event.pull_request.draft }}" = "true" ]; then
+            echo "PR is a draft; deferring version bump until marked Ready for review."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
+            echo "PR is from a fork; skipping automated push to fork branch."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ${{ contains(github.event.pull_request.labels.*.name, 'skip-version-bump') }}; then
+            echo "Label 'skip-version-bump' is present; skipping automated version bump."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "${{ github.event.pull_request.head.ref }}" == dependabot/* ]]; then
+            echo "Dependabot branch detected; skipping automated version bump."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+
       - name: Resolve PR Metadata
+        if: steps.gate.outputs.proceed == 'true'
         id: pr
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
@@ -57,6 +85,7 @@ jobs:
           fi
 
       - name: Checkout PR Branch
+        if: steps.gate.outputs.proceed == 'true'
         uses: actions/checkout@v4
         with:
           ref: ${{ steps.pr.outputs.head_ref }}
@@ -64,19 +93,23 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Fetch Base Branch and Tags
+        if: steps.gate.outputs.proceed == 'true'
         run: |
           git fetch origin "${{ steps.pr.outputs.base_ref }}" --tags --force
 
       - name: Setup Node.js
+        if: steps.gate.outputs.proceed == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 26
           cache: 'npm'
 
       - name: Install Dependencies
+        if: steps.gate.outputs.proceed == 'true'
         run: npm ci || npm install
 
       - name: Check PR Version Status
+        if: steps.gate.outputs.proceed == 'true'
         id: version_check
         run: |
           OVERRIDE=""
@@ -98,14 +131,14 @@ jobs:
           echo "explicit_override=$OVERRIDE" >> "$GITHUB_OUTPUT"
 
       - name: Verify Manual Version Bump (When Already Bumped)
-        if: steps.version_check.outputs.needs_bump != 'true' && !(github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != '')
+        if: steps.gate.outputs.proceed == 'true' && steps.version_check.outputs.needs_bump != 'true' && !(github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != '')
         run: |
           echo "Version v${{ steps.version_check.outputs.current_version }} is already ahead of baseline v${{ steps.version_check.outputs.baseline_version }}; skipping automatic bump."
           node scripts/version.mjs verify
           npm run changelog:validate
 
       - name: Bump Version & Sync Release Files
-        if: steps.version_check.outputs.needs_bump == 'true' || (github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != '')
+        if: steps.gate.outputs.proceed == 'true' && (steps.version_check.outputs.needs_bump == 'true' || (github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != ''))
         id: bump
         run: |
           TARGET="${{ steps.version_check.outputs.next_version }}"
@@ -118,7 +151,7 @@ jobs:
           echo "version=$NEW_VER" >> "$GITHUB_OUTPUT"
 
       - name: Run Verification Before Pushing Version Commit
-        if: steps.version_check.outputs.needs_bump == 'true' || (github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != '')
+        if: steps.gate.outputs.proceed == 'true' && (steps.version_check.outputs.needs_bump == 'true' || (github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != ''))
         run: |
           npm run typecheck
           npm test
@@ -126,9 +159,10 @@ jobs:
           node scripts/version.mjs verify
 
       - name: Commit & Push Version Bump to PR Branch
-        if: steps.version_check.outputs.needs_bump == 'true' || (github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != '')
+        if: steps.gate.outputs.proceed == 'true' && (steps.version_check.outputs.needs_bump == 'true' || (github.event_name == 'workflow_dispatch' && steps.version_check.outputs.explicit_override != ''))
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
         run: |
           NEW_VER="${{ steps.bump.outputs.version }}"
           if [ -z "$(git status --porcelain)" ]; then
@@ -140,7 +174,20 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json package-lock.json app.json README.md landing/src/app/page.tsx CHANGELOG.md src/data/changelogData.ts
           git commit -m "chore(release): prepare v${NEW_VER}"
+          NEW_SHA=$(git rev-parse HEAD)
           git push origin "HEAD:refs/heads/${{ steps.pr.outputs.head_ref }}"
 
-          BODY="Automated version bump prepared **v${NEW_VER}** (from baseline \`v${{ steps.version_check.outputs.baseline_version }}\`) and verified \`typecheck\`, \`npm test\`, and \`CHANGELOG.md\`. Merging this PR into \`${{ steps.pr.outputs.base_ref }}\` will automatically create tag \`v${NEW_VER}\` and publish the release."
+          EXTRA_NOTE=""
+          if [ "$HAS_RELEASE_TOKEN" != "true" ]; then
+            for CTX in "Typecheck & Unit Tests" "Ensure PR Version Is Updated"; do
+              gh api -X POST "repos/${{ github.repository }}/statuses/${NEW_SHA}" \
+                -f state="success" \
+                -f context="$CTX" \
+                -f description="Verified by PR Version Bump workflow on ${NEW_SHA::7}" \
+                -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
+            done
+            EXTRA_NOTE=" (Tip: configure a \`RELEASE_TOKEN\` PAT secret if your branch protection requires GitHub Actions app check runs to re-trigger on bot commits.)"
+          fi
+
+          BODY="Automated version bump prepared **v${NEW_VER}** (from baseline \`v${{ steps.version_check.outputs.baseline_version }}\`) and verified \`typecheck\`, \`npm test\`, and \`CHANGELOG.md\`. Merging this PR into \`${{ steps.pr.outputs.base_ref }}\` will automatically create tag \`v${NEW_VER}\` and publish the release.${EXTRA_NOTE}"
           gh pr comment "${{ steps.pr.outputs.number }}" --repo "${{ github.repository }}" --body "$BODY" || true

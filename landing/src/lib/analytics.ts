@@ -62,7 +62,7 @@ export function trackDownloadClick({
 
 export interface CtaClickParams {
   ctaName: string;
-  location: "header" | "hero" | "downloads" | "faq" | "footer";
+  location: "header" | "hero" | "downloads" | "faq" | "footer" | "feedback_modal";
   destination: string;
 }
 

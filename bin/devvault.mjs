@@ -12,6 +12,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   generateShellInit,
+  getCliIntegrationStatus,
+  installShellIntegration,
   runAndCaptureCommand,
   runCaptureFlow,
   stripAnsi,
@@ -48,6 +50,8 @@ Capture the previous command & its output, fill in metadata, and add it to DevVa
 ${c.bold}Usage:${c.reset}
   devvault [capture] [options]       Capture previous command + output & prompt for details
   devvault run -- <command...>       Run a command while recording stdout/stderr & timing
+  devvault setup [options]           Install shell integration (bash/zsh/fish/pwsh) into rc file
+  devvault status                    Check CLI PATH, shell hook, and capture state status
   devvault init <bash|zsh|fish|pwsh> Print shell integration script (hook + dvr helper)
 
 ${c.bold}Capture Options:${c.reset}
@@ -211,6 +215,68 @@ async function main() {
   if (firstArg === 'init' || firstArg === 'shell-init') {
     const shellArg = rawArgv[1] || path.basename(process.env.SHELL || 'bash');
     process.stdout.write(generateShellInit(shellArg));
+    return;
+  }
+
+  if (firstArg === 'setup' || firstArg === 'install') {
+    const setupArgs = rawArgv.slice(1);
+    const readFlagVal = (name) => {
+      const idx = setupArgs.findIndex((a) => a === name || a.startsWith(`${name}=`));
+      if (idx === -1) return undefined;
+      const arg = setupArgs[idx];
+      if (arg.includes('=')) return arg.slice(arg.indexOf('=') + 1);
+      return setupArgs[idx + 1];
+    };
+    const shellArg =
+      readFlagVal('--shell') ||
+      setupArgs.find((a) => !a.startsWith('-'));
+    const rcPath = readFlagVal('--rc');
+    const uninstall = setupArgs.includes('--uninstall') || setupArgs.includes('--remove');
+    const dryRun = setupArgs.includes('--dry-run');
+
+    const res = installShellIntegration({
+      shell: shellArg,
+      rcPath,
+      binPath: __filename,
+      uninstall,
+      dryRun,
+    });
+
+    if (uninstall) {
+      if (res.action === 'removed') {
+        console.log(`${c.green}✔ Removed DevVault CLI integration${c.reset} from ${c.cyan}${res.rcPath}${c.reset}${dryRun ? ' (dry run)' : ''}`);
+      } else {
+        console.log(`${c.dim}No DevVault CLI integration block found in ${res.rcPath}.${c.reset}`);
+      }
+      return;
+    }
+
+    const verb = res.action === 'updated' ? 'Updated' : 'Installed';
+    console.log(`${c.green}✔ ${verb} DevVault CLI integration (${res.shell})${c.reset} in ${c.cyan}${res.rcPath}${c.reset}${dryRun ? ' (dry run)' : ''}`);
+    if (dryRun && res.block) {
+      console.log(`\n${c.dim}${res.block}${c.reset}\n`);
+    } else {
+      const reloadCmd =
+        res.shell === 'fish'
+          ? `source ${res.rcPath}`
+          : res.shell === 'pwsh'
+            ? `. $PROFILE`
+            : `source ${res.rcPath}`;
+      console.log(`${c.dim}Restart your terminal or run:${c.reset} ${c.cyan}${reloadCmd}${c.reset}`);
+      console.log(`${c.dim}Available commands after reload: devvault, dv, dvr, dv-capture${c.reset}`);
+    }
+    return;
+  }
+
+  if (firstArg === 'status' || firstArg === 'doctor') {
+    const status = getCliIntegrationStatus();
+    console.log(`\n${c.bold}${c.cyan}⚡ DevVault CLI Status${c.reset}`);
+    console.log(`  Shell:        ${status.shell} (${status.rcPath})`);
+    console.log(`  Shell Hook:   ${status.shellHookInstalled ? `${c.green}✔ Installed${c.reset}` : `${c.yellow}✘ Not installed${c.reset} (run \`devvault setup\`)`}`);
+    console.log(`  Global PATH:  ${status.inPath ? `${c.green}✔ Linked${c.reset}` : `${c.dim}Not in PATH (optional: run \`npm link\`)${c.reset}`}`);
+    console.log(`  State Dir:    ${status.stateDir}`);
+    console.log(`  Last Run:     ${status.lastRunExists ? `${c.green}✔ Recorded${c.reset}` : `${c.dim}None yet${c.reset}`}`);
+    console.log(`  Last Command: ${status.lastCommandExists ? `${c.green}✔ Recorded${c.reset}` : `${c.dim}None yet${c.reset}`}\n`);
     return;
   }
 

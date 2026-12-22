@@ -38,6 +38,8 @@
     "web": "expo start --web",
     "api:start": "node server/apiServer.mjs",
     "cli": "node bin/devvault.mjs",
+    "cli:setup": "node bin/devvault.mjs setup",
+    "cli:status": "node bin/devvault.mjs status",
     "capture": "node bin/devvault.mjs capture",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
@@ -63,7 +65,8 @@
     "version:check": "node scripts/version.mjs check",
     "version:bump": "node scripts/version.mjs bump",
     "version:sync": "node scripts/version.mjs sync",
-    "version:verify": "node scripts/version.mjs verify"
+    "version:verify": "node scripts/version.mjs verify",
+    "github:protect": "node scripts/branch-protection.mjs"
   },
   "build": {
     "appId": "com.01a.devvault",

@@ -1576,3 +1576,216 @@ dvr() { devvault run -- "$@"; }
 alias dv-capture='devvault capture'
 `;
 }
+
+export const SHELL_BLOCK_START = '# >>> DevVault CLI >>>';
+export const SHELL_BLOCK_END = '# <<< DevVault CLI <<<';
+
+/**
+ * Normalizes a shell name to one of: bash | zsh | fish | pwsh.
+ */
+export function normalizeShellName(shellName, { env = process.env, platform = process.platform } = {}) {
+  const raw = String(shellName || path.basename(env.SHELL || '') || (platform === 'win32' ? 'pwsh' : 'bash'))
+    .toLowerCase()
+    .trim();
+  if (raw.includes('zsh')) return 'zsh';
+  if (raw.includes('fish')) return 'fish';
+  if (raw.includes('pwsh') || raw.includes('powershell')) return 'pwsh';
+  return 'bash';
+}
+
+/**
+ * Resolves the shell name and rc/profile file path for CLI shell integration.
+ */
+export function resolveShellTarget({
+  shell,
+  rcPath,
+  env = process.env,
+  homeDir = os.homedir(),
+  platform = process.platform,
+  fsImpl = fs,
+} = {}) {
+  const resolvedShell = normalizeShellName(shell, { env, platform });
+  if (rcPath) {
+    return { shell: resolvedShell, rcPath: path.resolve(rcPath) };
+  }
+
+  if (resolvedShell === 'zsh') {
+    const zdotdir = env.ZDOTDIR || homeDir;
+    return { shell: resolvedShell, rcPath: path.join(zdotdir, '.zshrc') };
+  }
+  if (resolvedShell === 'fish') {
+    const xdgConfig = env.XDG_CONFIG_HOME || path.join(homeDir, '.config');
+    return { shell: resolvedShell, rcPath: path.join(xdgConfig, 'fish', 'config.fish') };
+  }
+  if (resolvedShell === 'pwsh') {
+    if (platform === 'win32') {
+      return {
+        shell: resolvedShell,
+        rcPath: path.join(homeDir, 'Documents', 'PowerShell', 'Microsoft.PowerShell_profile.ps1'),
+      };
+    }
+    const xdgConfig = env.XDG_CONFIG_HOME || path.join(homeDir, '.config');
+    return {
+      shell: resolvedShell,
+      rcPath: path.join(xdgConfig, 'powershell', 'Microsoft.PowerShell_profile.ps1'),
+    };
+  }
+
+  // bash
+  const bashrc = path.join(homeDir, '.bashrc');
+  const bashProfile = path.join(homeDir, '.bash_profile');
+  if (platform === 'darwin' && !fsImpl.existsSync(bashrc) && fsImpl.existsSync(bashProfile)) {
+    return { shell: resolvedShell, rcPath: bashProfile };
+  }
+  return { shell: resolvedShell, rcPath: bashrc };
+}
+
+/**
+ * Builds the idempotent managed shell integration block for rc/profile files.
+ */
+export function buildManagedShellBlock(shellName, binPath = path.join(REPO_ROOT, 'bin', 'devvault.mjs')) {
+  const shell = normalizeShellName(shellName);
+  const escapedBin = binPath.replace(/"/g, '\\"');
+
+  if (shell === 'fish') {
+    return [
+      SHELL_BLOCK_START,
+      'if not type -q devvault',
+      `  function devvault; node "${escapedBin}" $argv; end`,
+      `  function dv; node "${escapedBin}" $argv; end`,
+      'end',
+      `node "${escapedBin}" init fish | source`,
+      SHELL_BLOCK_END,
+    ].join('\n');
+  }
+
+  if (shell === 'pwsh') {
+    return [
+      SHELL_BLOCK_START,
+      'if (-not (Get-Command devvault -ErrorAction SilentlyContinue)) {',
+      `  function devvault { node "${escapedBin}" @args }`,
+      `  function dv { node "${escapedBin}" @args }`,
+      '}',
+      `Invoke-Expression (& node "${escapedBin}" init pwsh | Out-String)`,
+      SHELL_BLOCK_END,
+    ].join('\n');
+  }
+
+  return [
+    SHELL_BLOCK_START,
+    'if ! command -v devvault >/dev/null 2>&1; then',
+    `  devvault() { node "${escapedBin}" "$@"; }`,
+    `  dv() { node "${escapedBin}" "$@"; }`,
+    'fi',
+    `eval "$(node "${escapedBin}" init ${shell})"`,
+    SHELL_BLOCK_END,
+  ].join('\n');
+}
+
+/**
+ * Strips any existing DevVault CLI managed block from rc file content.
+ */
+export function stripManagedShellBlock(content) {
+  const escapedStart = SHELL_BLOCK_START.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedEnd = SHELL_BLOCK_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const blockRegex = new RegExp(`\\n?${escapedStart}[\\s\\S]*?${escapedEnd}\\n?`, 'g');
+  const hadBlock = blockRegex.test(content);
+  const stripped = content.replace(blockRegex, '\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+  return { hadBlock, content: stripped ? `${stripped}\n` : '' };
+}
+
+/**
+ * Installs, updates, or removes the DevVault CLI managed block in a shell rc/profile file.
+ */
+export function installShellIntegration(options = {}) {
+  const {
+    shell,
+    rcPath,
+    binPath = path.join(REPO_ROOT, 'bin', 'devvault.mjs'),
+    uninstall = false,
+    dryRun = false,
+    env = process.env,
+    homeDir = os.homedir(),
+    platform = process.platform,
+    fsImpl = fs,
+  } = options;
+
+  const target = resolveShellTarget({ shell, rcPath, env, homeDir, platform, fsImpl });
+  const existing = fsImpl.existsSync(target.rcPath) ? fsImpl.readFileSync(target.rcPath, 'utf8') : '';
+  const { hadBlock, content: baseContent } = stripManagedShellBlock(existing);
+
+  if (uninstall) {
+    if (hadBlock && !dryRun) {
+      fsImpl.writeFileSync(target.rcPath, baseContent, 'utf8');
+    }
+    return {
+      action: hadBlock ? 'removed' : 'not-installed',
+      shell: target.shell,
+      rcPath: target.rcPath,
+      changed: hadBlock,
+      dryRun,
+    };
+  }
+
+  const block = buildManagedShellBlock(target.shell, binPath);
+  const nextContent = baseContent ? `${baseContent}\n${block}\n` : `${block}\n`;
+  const changed = nextContent !== existing;
+
+  if (changed && !dryRun) {
+    fsImpl.mkdirSync(path.dirname(target.rcPath), { recursive: true });
+    fsImpl.writeFileSync(target.rcPath, nextContent, 'utf8');
+  }
+
+  return {
+    action: hadBlock ? 'updated' : 'installed',
+    shell: target.shell,
+    rcPath: target.rcPath,
+    block,
+    changed,
+    dryRun,
+  };
+}
+
+/**
+ * Inspects current DevVault CLI integration status (shell rc, state files, PATH).
+ */
+export function getCliIntegrationStatus(options = {}) {
+  const {
+    shell,
+    rcPath,
+    env = process.env,
+    homeDir = os.homedir(),
+    platform = process.platform,
+    fsImpl = fs,
+  } = options;
+
+  const target = resolveShellTarget({ shell, rcPath, env, homeDir, platform, fsImpl });
+  const rcExists = fsImpl.existsSync(target.rcPath);
+  const rcContent = rcExists ? fsImpl.readFileSync(target.rcPath, 'utf8') : '';
+  const shellHookInstalled =
+    rcContent.includes(SHELL_BLOCK_START) || rcContent.includes('devvault init');
+
+  const lastRunPath = getLastRunFilePath({ env, homeDir });
+  const lastCmdPath = getLastCommandFilePath({ env, homeDir });
+
+  let inPath = false;
+  const pathDirs = String(env.PATH || '').split(path.delimiter).filter(Boolean);
+  for (const dir of pathDirs) {
+    const candidate = path.join(dir, platform === 'win32' ? 'devvault.cmd' : 'devvault');
+    if (fsImpl.existsSync(candidate)) {
+      inPath = true;
+      break;
+    }
+  }
+
+  return {
+    shell: target.shell,
+    rcPath: target.rcPath,
+    rcExists,
+    shellHookInstalled,
+    inPath,
+    lastRunExists: fsImpl.existsSync(lastRunPath),
+    lastCommandExists: fsImpl.existsSync(lastCmdPath),
+    stateDir: getDevVaultStateDir({ env, homeDir }),
+  };
+}
