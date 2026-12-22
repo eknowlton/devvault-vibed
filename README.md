@@ -606,3 +606,4 @@ This entire application and repository was vibe coded and architected using **Go
 ## 📄 License
 
 DevVault is open-source software licensed under the [MIT License](LICENSE). Feel free to fork, customize, and share your own terminal command notebooks!
+

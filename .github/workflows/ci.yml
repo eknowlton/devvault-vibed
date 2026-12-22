@@ -1,10 +1,7 @@
 name: CI Test Suite
 
 on:
-  push:
-    branches: [ master, main, develop ]
   pull_request:
-    branches: [ master, main ]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -34,7 +31,5 @@ jobs:
       - name: Run Test Suite
         run: npm test
 
-      - name: Validate Changelog & Version Sync
-        run: |
-          npm run changelog:validate
-          npm run version:verify
+      - name: Validate Changelog
+        run: npm run changelog:validate

@@ -201,18 +201,15 @@ console.log('✔ Test 5 Passed: Full version sync and consistency verification w
 
 // 6. Verify GitHub Actions workflows, package.json scripts, and hooks exist and are configured
 const prBumpPath = path.join(rootDir, '.github', 'workflows', 'pr-version-bump.yml');
-assert.ok(fs.existsSync(prBumpPath), '.github/workflows/pr-version-bump.yml must exist');
-const prBumpContent = fs.readFileSync(prBumpPath, 'utf8');
-assert.ok(prBumpContent.includes('branches: [ master, main ]'), 'pr-version-bump.yml must target master and main');
-assert.ok(prBumpContent.includes('skip-version-bump'), 'pr-version-bump.yml must support skip-version-bump label');
-assert.ok(prBumpContent.includes('scripts/version.mjs check'), 'pr-version-bump.yml must check existing manual bumps');
-assert.ok(prBumpContent.includes('scripts/version.mjs bump'), 'pr-version-bump.yml must bump version when needed');
-assert.ok(prBumpContent.includes('chore(release): prepare v'), 'pr-version-bump.yml must commit using Conventional Commits');
+assert.strictEqual(fs.existsSync(prBumpPath), false, 'pr-version-bump.yml should be removed so PRs are not mutated or blocked by version bumps');
 
 const autoTagPath = path.join(rootDir, '.github', 'workflows', 'auto-tag-release.yml');
 assert.ok(fs.existsSync(autoTagPath), '.github/workflows/auto-tag-release.yml must exist');
 const autoTagContent = fs.readFileSync(autoTagPath, 'utf8');
 assert.ok(autoTagContent.includes('branches: [ master, main ]'), 'auto-tag-release.yml must trigger on master and main');
+assert.ok(autoTagContent.includes('scripts/version.mjs check'), 'auto-tag-release.yml must check version on merge');
+assert.ok(autoTagContent.includes('scripts/version.mjs bump'), 'auto-tag-release.yml must bump version and update changelog on merge');
+assert.ok(autoTagContent.includes('chore(release): prepare v'), 'auto-tag-release.yml must commit using Conventional Commits');
 assert.ok(autoTagContent.includes('git tag -a "$TAG"'), 'auto-tag-release.yml must create an annotated git tag');
 assert.ok(autoTagContent.includes('uses: ./.github/workflows/release.yml'), 'auto-tag-release.yml must invoke release.yml when using GITHUB_TOKEN');
 
@@ -220,7 +217,8 @@ const releaseContent = fs.readFileSync(path.join(rootDir, '.github', 'workflows'
 assert.ok(releaseContent.includes('workflow_call:'), 'release.yml must support workflow_call for auto-tag-release.yml');
 
 const ciContent = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'ci.yml'), 'utf8');
-assert.ok(ciContent.includes('develop'), 'ci.yml must run CI checks on develop branch pushes');
+assert.ok(ciContent.includes('pull_request:'), 'ci.yml must run CI checks on pull requests');
+assert.ok(!ciContent.includes('push:'), 'ci.yml must not run redundantly on push events');
 
 const prePushPath = path.join(rootDir, '.githooks', 'pre-push');
 assert.ok(fs.existsSync(prePushPath), '.githooks/pre-push hook must exist');
@@ -233,7 +231,7 @@ for (const scriptName of ['version:check', 'version:bump', 'version:sync', 'vers
 const repoVerify = verifyVersionConsistency(rootDir);
 assert.strictEqual(repoVerify.valid, true, `Repository version consistency failed: ${repoVerify.errors.join('; ')}`);
 
-console.log('✔ Test 6 Passed: PR bump, auto-tag workflows, release workflow_call, pre-push hook, and npm scripts verified.');
+console.log('✔ Test 6 Passed: Post-merge version bump/tag workflow, PR-only CI, release workflow_call, pre-push hook, and npm scripts verified.');
 
 // 7. Verify branch protection helper, workflow, and CI required-check alignment
 assert.deepStrictEqual(
@@ -253,14 +251,10 @@ assert.deepStrictEqual(
   protectionPayload.required_status_checks.checks.map((c) => c.context),
   DEFAULT_REQUIRED_CHECKS
 );
+assert.strictEqual(DEFAULT_REQUIRED_CHECKS.length, 1, 'Only Typecheck & Unit Tests should be required to merge a PR');
 assert.ok(ciContent.includes(`name: ${DEFAULT_REQUIRED_CHECKS[0]}`), 'ci.yml job name must match required check');
 assert.ok(ciContent.includes('npm run changelog:validate'), 'ci.yml must validate CHANGELOG.md');
-assert.ok(ciContent.includes('npm run version:verify'), 'ci.yml must verify version consistency');
-assert.ok(
-  prBumpContent.includes(`name: ${DEFAULT_REQUIRED_CHECKS[1]}`),
-  'pr-version-bump.yml job name must match required check'
-);
-assert.ok(prBumpContent.includes('statuses: write'), 'pr-version-bump.yml must declare statuses: write');
+assert.ok(!ciContent.includes('npm run version:verify'), 'ci.yml must not require version:verify before PR merge');
 
 const protectWorkflowPath = path.join(rootDir, '.github', 'workflows', 'enforce-branch-protection.yml');
 assert.ok(fs.existsSync(protectWorkflowPath), '.github/workflows/enforce-branch-protection.yml must exist');
