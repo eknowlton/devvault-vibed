@@ -19,7 +19,6 @@ const ROOT_DIR = path.join(__dirname, '..');
 
 export const DEFAULT_REQUIRED_CHECKS = [
   'Typecheck & Unit Tests',
-  'Ensure PR Version Is Updated',
 ];
 
 /**

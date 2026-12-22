@@ -1,4 +1,4 @@
-name: Auto Tag & Trigger Release on Merge
+name: Bump Version, Changelog & Release on Merge
 
 on:
   push:
@@ -12,9 +12,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  tag:
-    name: Create Release Tag from Version
+  release-prep:
+    name: Bump Version, Update Changelog & Tag Release
     runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, 'chore(release): prepare v')"
     outputs:
       created: ${{ steps.create_tag.outputs.created }}
       tag_name: ${{ steps.create_tag.outputs.tag_name }}
@@ -31,6 +32,27 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 26
+          cache: 'npm'
+
+      - name: Check Version & Bump When Needed
+        id: version_check
+        run: |
+          node scripts/version.mjs check --base "" --github-output "$GITHUB_OUTPUT"
+
+      - name: Bump Version, Update Changelog & Push Release Commit
+        if: steps.version_check.outputs.needs_bump == 'true'
+        run: |
+          TARGET="${{ steps.version_check.outputs.next_version }}"
+          node scripts/version.mjs bump "$TARGET" --base ""
+          NEW_VER=$(node -p "require('./package.json').version")
+
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json package-lock.json app.json README.md landing/src/app/page.tsx CHANGELOG.md src/data/changelogData.ts
+            git commit -m "chore(release): prepare v${NEW_VER} [skip ci]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
 
       - name: Create and Push Version Tag
         id: create_tag
@@ -84,9 +106,9 @@ jobs:
 
   trigger-release:
     name: Build & Publish Release
-    needs: tag
-    if: needs.tag.outputs.created == 'true' && needs.tag.outputs.used_pat != 'true'
+    needs: release-prep
+    if: needs.release-prep.outputs.created == 'true' && needs.release-prep.outputs.used_pat != 'true'
     uses: ./.github/workflows/release.yml
     with:
-      tag_name: ${{ needs.tag.outputs.tag_name }}
+      tag_name: ${{ needs.release-prep.outputs.tag_name }}
     secrets: inherit

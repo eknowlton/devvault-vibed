@@ -30,10 +30,10 @@ assert.ok(
   'release.yml must have write permissions for releases'
 );
 
-// Check Test job
+// Check that release.yml does not re-run tests redundantly (tests run on PRs only)
 assert.ok(
-  workflowContent.includes('npm run typecheck') && workflowContent.includes('npm test'),
-  'release.yml test stage must run typecheck and test suites'
+  !workflowContent.includes('npm test') && !workflowContent.includes('npm run typecheck'),
+  'release.yml should not redundantly re-run tests (tests run on PRs only)'
 );
 
 // Check Build matrix targets Windows and Linux only

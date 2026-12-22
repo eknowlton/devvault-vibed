@@ -23,6 +23,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions, changelog
 - GitHub branch protection enforcement helper `scripts/branch-protection.mjs` (`npm run github:protect`) and `.github/workflows/enforce-branch-protection.yml` to block PR merges into `master`/`main` until `Typecheck & Unit Tests` and `Ensure PR Version Is Updated` pass on the latest commit.
 
 ### Changed
+- Streamlined the CI/CD deployment pipeline so tests run only on pull requests (`.github/workflows/ci.yml`), removed the redundant PR version-bump bot workflow (`.github/workflows/pr-version-bump.yml`) and duplicate test stage in `.github/workflows/release.yml`, and moved automated version bumping, changelog promotion, tagging, and release creation to `.github/workflows/auto-tag-release.yml` upon merge to `master`/`main`.
+- Updated `scripts/branch-protection.mjs` (`DEFAULT_REQUIRED_CHECKS`) so PRs only require `Typecheck & Unit Tests` to pass before merging.
 - Updated `.github/workflows/release.yml` to publish the matching `CHANGELOG.md` version section as the GitHub Release description and attach `CHANGELOG.md` as a downloadable release asset.
 - Updated feature lists and documentation in `README.md` and the landing page (`landing/src/app/page.tsx`) to highlight app-wide environments, multi-format environment portability, and encrypted team sharing.
 - Added a **Changelog** link to the landing page footer (`landing/src/app/page.tsx`).
