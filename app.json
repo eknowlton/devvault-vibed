@@ -2,7 +2,7 @@
   "expo": {
     "name": "DevVault: CLI & Code Notebook",
     "slug": "cli-programmer-notebook",
-    "version": "1.0.11",
+    "version": "1.2.10",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",

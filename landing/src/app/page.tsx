@@ -39,7 +39,7 @@ import {
   X,
 } from "lucide-react";
 
-const DEFAULT_VERSION = "1.0.11";
+const DEFAULT_VERSION = "1.2.10";
 const REPO_RELEASES_BASE = "https://github.com/eknowlton/devvault-vibed/releases";
 const FEEDBACK_RECIPIENTS = ["eknowlton@gmail.com", "ethan@01a.in"] as const;
 const FEEDBACK_RECIPIENTS_DISPLAY = FEEDBACK_RECIPIENTS.join(", ");

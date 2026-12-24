@@ -9,6 +9,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions, changelog
 
 ## [Unreleased]
 
+## [1.2.10] - 2026-12-24
+
 ### Added
 - One-command CLI shell integration (`devvault setup`, `devvault status`, `npm run cli:setup`, `npm run cli:status`) to idempotently install/update/remove shell hooks and `devvault`/`dv`/`dvr`/`dv-capture` helpers across Bash, Zsh, Fish, and PowerShell without requiring manual `npm link`.
 - In-app **CLI Tools & Setup** guide modal (`src/components/CliGuideModal.tsx`) accessible from the sidebar (`Sidebar.tsx`) with shell-specific setup commands, one-click copy buttons, capture workflows, and API server status.
@@ -116,7 +118,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions, changelog
 - Embedded zero-dependency Node.js REST API server (`/api/commands`, `/api/recipes`, `/api/snippets`, `/api/raw/:id`) with public/private visibility controls and peer vault importer with deduplication.
 - Zero-dependency ESM test runner (`tests/runAllTests.mjs`) and GitHub Actions CI/CD workflows (`.github/workflows/ci.yml`, `.github/workflows/release.yml`).
 
-[Unreleased]: https://github.com/eknowlton/devvault-vibed/compare/v1.2.6...HEAD
+[Unreleased]: https://github.com/eknowlton/devvault-vibed/compare/v1.2.10...HEAD
+[1.2.10]: https://github.com/eknowlton/devvault-vibed/compare/v1.2.6...v1.2.10
 [1.2.6]: https://github.com/eknowlton/devvault-vibed/compare/v1.1.6...v1.2.6
 [1.1.6]: https://github.com/eknowlton/devvault-vibed/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/eknowlton/devvault-vibed/compare/v1.1.1...v1.1.5

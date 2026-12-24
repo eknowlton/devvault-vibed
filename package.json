@@ -1,7 +1,7 @@
 {
   "name": "devvault",
   "productName": "DevVault",
-  "version": "1.0.11",
+  "version": "1.2.10",
   "description": "DevVault: Developer CLI & Code Notebook with Embedded API Server",
   "author": "Ethan Knowlton <eknowlton@gmail.com>",
   "license": "MIT",

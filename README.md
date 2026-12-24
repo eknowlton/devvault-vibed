@@ -33,12 +33,12 @@ Download the latest prebuilt desktop release directly from [GitHub Releases](htt
 
 | Platform | Package | Direct Link | Notes |
 | :--- | :--- | :--- | :--- |
-| 🪟 **Windows** | **NSIS Installer (`.exe`)** | [Download `DevVault-Setup-1.0.11.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup-1.0.11.exe) | Full setup wizard with Desktop & Start Menu shortcuts and custom install directory |
-| 🪟 **Windows** | **Portable (`.exe`)** | [Download `DevVault-Portable-1.0.11.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable-1.0.11.exe) | Single standalone zero-install executable |
-| 🪟 **Windows** | **Unpacked Archive (`.zip`)** | [Download `DevVault-1.0.11-win-x64.zip`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-win-x64.zip) | Portable archive bundle |
-| 🐧 **Linux** | **AppImage** | [Download `DevVault-1.0.11-linux-x64.AppImage`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-linux-x64.AppImage) | Universal executable for Ubuntu, Fedora, Arch, etc. |
-| 🐧 **Linux** | **Debian Package (`.deb`)** | [Download `DevVault-1.0.11-linux-amd64.deb`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-linux-amd64.deb) | Native Debian / Ubuntu installer |
-| 🐧 **Linux** | **Tarball (`.tar.gz`)** | [Download `DevVault-1.0.11-linux-x64.tar.gz`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-linux-x64.tar.gz) | Compressed Linux desktop distribution |
+| 🪟 **Windows** | **NSIS Installer (`.exe`)** | [Download `DevVault-Setup-1.2.10.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup-1.2.10.exe) | Full setup wizard with Desktop & Start Menu shortcuts and custom install directory |
+| 🪟 **Windows** | **Portable (`.exe`)** | [Download `DevVault-Portable-1.2.10.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable-1.2.10.exe) | Single standalone zero-install executable |
+| 🪟 **Windows** | **Unpacked Archive (`.zip`)** | [Download `DevVault-1.2.10-win-x64.zip`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.2.10-win-x64.zip) | Portable archive bundle |
+| 🐧 **Linux** | **AppImage** | [Download `DevVault-1.2.10-linux-x64.AppImage`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.2.10-linux-x64.AppImage) | Universal executable for Ubuntu, Fedora, Arch, etc. |
+| 🐧 **Linux** | **Debian Package (`.deb`)** | [Download `DevVault-1.2.10-linux-amd64.deb`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.2.10-linux-amd64.deb) | Native Debian / Ubuntu installer |
+| 🐧 **Linux** | **Tarball (`.tar.gz`)** | [Download `DevVault-1.2.10-linux-x64.tar.gz`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.2.10-linux-x64.tar.gz) | Compressed Linux desktop distribution |
 
 ### Updating the desktop app
 
@@ -136,12 +136,12 @@ npm run test:all # Run TypeScript compilation check + test suites
 - **Automated Releases (`.github/workflows/release.yml`)**: When tests pass, GitHub Actions compiles native desktop binaries across **Windows** and **Linux**, sets the GitHub Release description from the matching `CHANGELOG.md` version section, and attaches `CHANGELOG.md` as a release asset alongside the installers at [GitHub Releases](https://github.com/eknowlton/devvault-vibed/releases):
   ```bash
   # Push a version tag to trigger release build & publish:
-  git tag v1.0.11
-  git push origin v1.0.11
+  git tag v1.2.10
+  git push origin v1.2.10
   ```
   Distributables attached to GitHub Releases:
-  - 🪟 **Windows**: [`DevVault-Setup-1.0.11.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup-1.0.11.exe) (NSIS installer with Start Menu & Desktop shortcuts), [`DevVault-Portable-1.0.11.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable-1.0.11.exe), and [`DevVault-1.0.11-win-x64.zip`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-win-x64.zip)
-  - 🐧 **Linux**: [`DevVault-1.0.11-linux-x64.AppImage`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-linux-x64.AppImage), [`DevVault-1.0.11-linux-amd64.deb`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-linux-amd64.deb), and [`DevVault-1.0.11-linux-x64.tar.gz`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.0.11-linux-x64.tar.gz)
+  - 🪟 **Windows**: [`DevVault-Setup-1.2.10.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Setup-1.2.10.exe) (NSIS installer with Start Menu & Desktop shortcuts), [`DevVault-Portable-1.2.10.exe`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-Portable-1.2.10.exe), and [`DevVault-1.2.10-win-x64.zip`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.2.10-win-x64.zip)
+  - 🐧 **Linux**: [`DevVault-1.2.10-linux-x64.AppImage`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.2.10-linux-x64.AppImage), [`DevVault-1.2.10-linux-amd64.deb`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.2.10-linux-amd64.deb), and [`DevVault-1.2.10-linux-x64.tar.gz`](https://github.com/eknowlton/devvault-vibed/releases/latest/download/DevVault-1.2.10-linux-x64.tar.gz)
 
 ---
 
