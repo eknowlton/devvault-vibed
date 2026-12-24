@@ -35,6 +35,10 @@ assert.ok(
   !workflowContent.includes('npm test') && !workflowContent.includes('npm run typecheck'),
   'release.yml should not redundantly re-run tests (tests run on PRs only)'
 );
+assert.ok(
+  !workflowContent.includes('needs: [test'),
+  'release.yml jobs must not depend on a removed test job'
+);
 
 // Check Build matrix targets Windows and Linux only
 assert.ok(
