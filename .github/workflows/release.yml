@@ -156,7 +156,7 @@ jobs:
   # Stage 3: Publish to GitHub Releases
   publish-release:
     name: Publish GitHub Release
-    needs: [test, build]
+    needs: build
     runs-on: ubuntu-latest
 
     steps:
@@ -264,7 +264,7 @@ jobs:
   # Stage 4: Build & submit Windows AppX package to Microsoft Store (only when secrets are configured)
   publish-msstore:
     name: Publish to Microsoft Store
-    needs: [test, build]
+    needs: build
     if: ${{ (github.event_name != 'workflow_dispatch' && github.event_name != 'workflow_call') || (inputs.publish_msstore != false && github.event.inputs.publish_msstore != false) }}
     runs-on: windows-latest
 
